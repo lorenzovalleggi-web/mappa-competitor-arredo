@@ -274,3 +274,76 @@ def calcola_pressione_competitiva(df_pv: pd.DataFrame, df_comp: pd.DataFrame) ->
                 "pv_lat": pv_lat,
                 "pv_lon": pv_lon,
                 "comp_lat": float(comp_min["lat"]),
+                "comp_lon": float(comp_min["lon"]),
+            }
+        )
+
+    return (
+        pd.DataFrame(righe)
+        .sort_values(by=["Score Pressione", "Dist. Minima (km)"], ascending=[False, True])
+        .reset_index(drop=True)
+    )
+
+
+@st.cache_data
+def carica_dati(path_str: str, file_hash: str) -> pd.DataFrame:
+    path = Path(path_str)
+    if not path.exists():
+        return pd.DataFrame(columns=COLONNE_ATTESE)
+
+    df = pd.read_csv(
+        path,
+        header=None,
+        names=COLONNE_ATTESE,
+        usecols=range(8),
+        on_bad_lines="skip",
+    )
+
+    if not df.empty and str(df.iloc[0]["insegna"]).strip().lower() == "insegna":
+        df = df.iloc[1:].reset_index(drop=True)
+
+    for col in ["insegna", "tipo", "regione", "provincia", "citta", "indirizzo"]:
+        df[col] = df[col].fillna("").astype(str).str.strip()
+
+    df["lat"] = pd.to_numeric(df["lat"], errors="coerce")
+    df["lon"] = pd.to_numeric(df["lon"], errors="coerce")
+    df = df.dropna(subset=["lat", "lon"]).reset_index(drop=True)
+    return df
+
+
+df = carica_dati(str(CSV_PATH), _hash_file(CSV_PATH))
+
+st.title("Mappa Sedi & Pressione Competitiva")
+
+if df.empty:
+    st.error("Nessun dato valido trovato in punti_vendita.csv.")
+    st.stop()
+
+st.caption(f"Totale sedi caricate dal CSV: {len(df)} | Tipi: {df['tipo'].value_counts().to_dict()}")
+
+st.sidebar.header("Filtri Mappa")
+
+regioni = sorted(r for r in df["regione"].unique() if r)
+regioni_sel = st.sidebar.multiselect("Regione", regioni, default=regioni)
+
+df_step1 = df[df["regione"].isin(regioni_sel)] if regioni_sel else df.iloc[0:0]
+
+province = sorted(p for p in df_step1["provincia"].unique() if p)
+province_sel = st.sidebar.multiselect("Provincia", province, default=province)
+
+df_step2 = df_step1[df_step1["provincia"].isin(province_sel)] if province_sel else df_step1.iloc[0:0]
+
+tipi = sorted(t for t in df_step2["tipo"].unique() if t)
+tipi_sel = st.sidebar.multiselect("Tipo sede", tipi, default=tipi)
+
+df_filtrato = df_step2[df_step2["tipo"].isin(tipi_sel)] if tipi_sel else df_step2.iloc[0:0]
+
+st.sidebar.header("Analisi Pressione Competitiva")
+fasce_disponibili = ["Alta Pressione", "Media Pressione", "Bassa Pressione"]
+fasce_sel = st.sidebar.multiselect(
+    "Fascia Pressione PV",
+    fasce_disponibili,
+    default=fasce_disponibili,
+    help="Filtra i Punti Vendita e le relative linee/analisi per fascia di pressione competitiva.",
+)
+raggio_max_km = st.sidebar.slider("Raggio soglia linee/

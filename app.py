@@ -172,4 +172,115 @@ raggio_max_km = st.sidebar.slider("Raggio soglia linee/mappa (km)", min_value=5,
 mostra_linee = st.sidebar.checkbox("Mostra linee PV → Competitor più vicino", value=True)
 confronto_nazionale_comp = st.sidebar.checkbox(
     "Confronta PV filtrati con tutti i competitor del CSV",
-    value=
+    value=True,
+    help="Se disattivato, valuta solo i competitor inclusi nei filtri geografici correnti.",
+)
+
+c1, c2, c3, c4 = st.columns(4)
+c1.metric("Sedi visibili", len(df_filtrato))
+c2.metric("Punti Vendita", int(df_filtrato["tipo"].str.lower().str.contains("punto vendita").sum()))
+c3.metric("Magazzini", int(df_filtrato["tipo"].str.lower().str.contains("magazzino").sum()))
+c4.metric("Competitor", int(df_filtrato["tipo"].str.lower().str.contains("competitor").sum()))
+
+df_pv_base = df_filtrato[
+    df_filtrato["insegna"].str.lower().str.contains("mondo convenienza")
+    & df_filtrato["tipo"].str.lower().str.contains("punto vendita")
+]
+df_comp_base = (
+    df[df["tipo"].str.lower().str.contains("competitor")]
+    if confronto_nazionale_comp
+    else df_filtrato[df_filtrato["tipo"].str.lower().str.contains("competitor")]
+)
+
+df_pressione = calcola_pressione_competitiva(df_pv_base, df_comp_base)
+
+if not df_pressione.empty:
+    alta_pressione = int((df_pressione["Fascia Pressione"] == "Alta Pressione").sum())
+    score_medio = round(float(df_pressione["Score Pressione"].mean()), 1)
+    dist_min_media = round(float(df_pressione["Dist. Minima (km)"].mean()), 2)
+
+    k1, k2, k3 = st.columns(3)
+    k1.metric("PV in Alta Pressione", f"{alta_pressione} / {len(df_pressione)}")
+    k2.metric("Score pressione medio", f"{score_medio} / 100")
+    k3.metric("Distanza media 1° competitor", f"{dist_min_media} km")
+
+if df_filtrato.empty:
+    st.warning("Nessuna sede corrisponde ai filtri selezionati.")
+else:
+    centro_lat = float(df_filtrato["lat"].mean())
+    centro_lon = float(df_filtrato["lon"].mean())
+    mappa = folium.Map(location=[centro_lat, centro_lon], zoom_start=6, tiles="OpenStreetMap")
+
+    for _, row in df_filtrato.iterrows():
+        tipo_low = str(row["tipo"]).lower()
+        insegna_low = str(row["insegna"]).lower()
+
+        if "magazzino" in tipo_low:
+            colore = "darkblue"
+            icona = "industry"
+        elif "ikea" in insegna_low:
+            colore = "orange"
+            icona = "shopping-bag"
+        elif "competitor" in tipo_low:
+            colore = "green"
+            icona = "shopping-cart"
+        elif "mondo convenienza" in insegna_low:
+            colore = "red"
+            icona = "home"
+        else:
+            colore = "purple"
+            icona = "map-marker"
+
+        popup_testo = (
+            f"<b>{row['insegna']}</b> ({row['tipo']})<br>"
+            f"{row['citta']} ({row['provincia']}) - {row['regione']}<br>"
+            f"{row['indirizzo']}"
+        )
+
+        folium.Marker(
+            location=[float(row["lat"]), float(row["lon"])],
+            tooltip=f"{row['insegna']} | {row['citta']} ({row['provincia']})",
+            popup=folium.Popup(popup_testo, max_width=260),
+            icon=folium.Icon(color=colore, icon=icona, prefix="fa"),
+        ).add_to(mappa)
+
+    if mostra_linee and not df_pressione.empty:
+        for _, r in df_pressione.iterrows():
+            sotto_soglia = bool(r["Dist. Minima (km)"] <= raggio_max_km)
+            polyline_kwargs = {
+                "locations": [
+                    [float(r["pv_lat"]), float(r["pv_lon"])],
+                    [float(r["comp_lat"]), float(r["comp_lon"])],
+                ],
+                "color": "#dc2626" if sotto_soglia else "#475569",
+                "weight": 3 if sotto_soglia else 2,
+                "opacity": 0.85 if sotto_soglia else 0.45,
+                "tooltip": (
+                    f"{r['PV Mondo Convenienza']} ↔ {r['Competitor Più Vicino']} "
+                    f"({r['Città Competitor']}): {r['Dist. Minima (km)']} km | Score {r['Score Pressione']}"
+                ),
+            }
+            if not sotto_soglia:
+                polyline_kwargs["dash_array"] = "5, 5"
+
+            folium.PolyLine(**polyline_kwargs).add_to(mappa)
+
+    st_folium(mappa, width=1200, height=550)
+
+st.subheader("Indice di Pressione Competitiva per Punto Vendita")
+if df_pressione.empty:
+    st.info("Aggiungi almeno un Punto Vendita Mondo Convenienza e un Competitor per calcolare lo score.")
+else:
+    tabella_pressione = df_pressione.drop(columns=["pv_lat", "pv_lon", "comp_lat", "comp_lon"]).copy()
+    st.dataframe(tabella_pressione, use_container_width=True, hide_index=True)
+
+    csv_export = tabella_pressione.to_csv(index=False).encode("utf-8")
+    st.download_button(
+        label="Scarica report Pressione Competitiva (CSV)",
+        data=csv_export,
+        file_name="pressione_competitiva_mc.csv",
+        mime="text/csv",
+    )
+
+with st.expander("Tabella dati filtrati"):
+    st.dataframe(df_filtrato, use_container_width=True, hide_index=True)

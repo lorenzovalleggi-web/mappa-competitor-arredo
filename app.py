@@ -220,38 +220,4 @@ def calcola_pressione_competitiva(df_pv: pd.DataFrame, df_comp: pd.DataFrame) ->
         dist_min, comp_min = distanze[0]
 
         n_10 = sum(1 for d, _ in distanze if d <= 10.0)
-        n_25 = sum(1 for d, _ in distanze if d <= 25.0)
-        n_50 = sum(1 for d, _ in distanze if d <= 50.0)
-
-        peso_fascia = (
-            (n_10 * 35.0)
-            + (max(0, n_25 - n_10) * 18.0)
-            + (max(0, n_50 - n_25) * 8.0)
-        )
-        bonus_vicinanza = max(0.0, (50.0 - min(dist_min, 50.0)) / 50.0) * 25.0
-        score = min(100.0, round(peso_fascia + bonus_vicinanza, 1))
-
-        if score >= 60.0:
-            fascia = "Alta Pressione"
-        elif score >= 30.0:
-            fascia = "Media Pressione"
-        else:
-            fascia = "Bassa Pressione"
-
-        righe.append(
-            {
-                "PV Mondo Convenienza": f"{pv['insegna']} - {pv['citta']}",
-                "Regione": pv["regione"],
-                "Provincia": pv["provincia"],
-                "Città PV": pv["citta"],
-                "Score Pressione": score,
-                "Fascia Pressione": fascia,
-                "Competitor <= 10 km": n_10,
-                "Competitor <= 25 km": n_25,
-                "Competitor <= 50 km": n_50,
-                "Dist. Minima (km)": round(dist_min, 2),
-                "Competitor Più Vicino": comp_min["insegna"],
-                "Città Competitor": comp_min["citta"],
-                "pv_lat": pv_lat,
-                "pv_lon": pv_lon,
-                "comp_lat": float(comp_min["lat"]),
+        n_25 = sum(1 for d, _

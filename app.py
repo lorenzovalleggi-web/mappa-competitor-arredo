@@ -30,4 +30,159 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
         + math.cos(phi1) * math.cos(phi2) * math.sin(d_lambda / 2.0) ** 2
     )
     c = 2.0 * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
-    return raggio_terra_km *
+    return raggio_terra_km * c
+
+
+def calcola_prossimita_competitor(df_pv: pd.DataFrame, df_comp: pd.DataFrame) -> pd.DataFrame:
+    if df_pv.empty or df_comp.empty:
+        return pd.DataFrame(
+            columns=[
+                "PV Mondo Convenienza",
+                "Regione",
+                "Provincia",
+                "Città PV",
+                "Competitor Più Vicino",
+                "Città Competitor",
+                "Provincia Competitor",
+                "Distanza (km)",
+                "pv_lat",
+                "pv_lon",
+                "comp_lat",
+                "comp_lon",
+            ]
+        )
+
+    righe = []
+    for _, pv in df_pv.iterrows():
+        pv_lat = float(pv["lat"])
+        pv_lon = float(pv["lon"])
+
+        miglior_dist = None
+        miglior_comp = None
+
+        for _, comp in df_comp.iterrows():
+            comp_lat = float(comp["lat"])
+            comp_lon = float(comp["lon"])
+            dist = haversine_km(pv_lat, pv_lon, comp_lat, comp_lon)
+
+            if miglior_dist is None or dist < miglior_dist:
+                miglior_dist = dist
+                miglior_comp = comp
+
+        if miglior_comp is not None and miglior_dist is not None:
+            righe.append(
+                {
+                    "PV Mondo Convenienza": f"{pv['insegna']} - {pv['citta']}",
+                    "Regione": pv["regione"],
+                    "Provincia": pv["provincia"],
+                    "Città PV": pv["citta"],
+                    "Competitor Più Vicino": miglior_comp["insegna"],
+                    "Città Competitor": miglior_comp["citta"],
+                    "Provincia Competitor": miglior_comp["provincia"],
+                    "Distanza (km)": round(miglior_dist, 2),
+                    "pv_lat": pv_lat,
+                    "pv_lon": pv_lon,
+                    "comp_lat": float(miglior_comp["lat"]),
+                    "comp_lon": float(miglior_comp["lon"]),
+                }
+            )
+
+    return pd.DataFrame(righe).sort_values("Distanza (km)", ascending=True).reset_index(drop=True)
+
+
+@st.cache_data
+def carica_dati(path_str: str, file_hash: str) -> pd.DataFrame:
+    path = Path(path_str)
+    if not path.exists():
+        return pd.DataFrame(columns=COLONNE_ATTESE)
+
+    df = pd.read_csv(
+        path,
+        header=None,
+        names=COLONNE_ATTESE,
+        usecols=range(8),
+        on_bad_lines="skip",
+    )
+
+    if not df.empty and str(df.iloc[0]["insegna"]).strip().lower() == "insegna":
+        df = df.iloc[1:].reset_index(drop=True)
+
+    for col in ["insegna", "tipo", "regione", "provincia", "citta", "indirizzo"]:
+        df[col] = df[col].fillna("").astype(str).str.strip()
+
+    df["lat"] = pd.to_numeric(df["lat"], errors="coerce")
+    df["lon"] = pd.to_numeric(df["lon"], errors="coerce")
+    df = df.dropna(subset=["lat", "lon"]).reset_index(drop=True)
+    return df
+
+
+df = carica_dati(str(CSV_PATH), _hash_file(CSV_PATH))
+
+st.title("Mappa Punti Vendita, Magazzini e Competitor")
+
+if df.empty:
+    st.error("Nessun dato valido trovato in punti_vendita.csv.")
+    st.stop()
+
+st.caption(f"Totale sedi caricate dal CSV: {len(df)} | Tipi: {df['tipo'].value_counts().to_dict()}")
+
+st.sidebar.header("Filtri Mappa")
+
+regioni = sorted(r for r in df["regione"].unique() if r)
+regioni_sel = st.sidebar.multiselect("Regione", regioni, default=regioni)
+
+df_step1 = df[df["regione"].isin(regioni_sel)] if regioni_sel else df.iloc[0:0]
+
+province = sorted(p for p in df_step1["provincia"].unique() if p)
+province_sel = st.sidebar.multiselect("Provincia", province, default=province)
+
+df_step2 = df_step1[df_step1["provincia"].isin(province_sel)] if province_sel else df_step1.iloc[0:0]
+
+tipi = sorted(t for t in df_step2["tipo"].unique() if t)
+tipi_sel = st.sidebar.multiselect("Tipo sede", tipi, default=tipi)
+
+df_filtrato = df_step2[df_step2["tipo"].isin(tipi_sel)] if tipi_sel else df_step2.iloc[0:0]
+
+st.sidebar.header("Analisi Prossimità (Haversine)")
+raggio_max_km = st.sidebar.slider("Raggio soglia competitor (km)", min_value=5, max_value=200, value=50, step=5)
+mostra_linee = st.sidebar.checkbox("Mostra linee PV → Competitor più vicino", value=True)
+confronto_nazionale_comp = st.sidebar.checkbox(
+    "Confronta PV filtrati con tutti i competitor del CSV",
+    value=True,
+    help="Se disattivato, calcola la distanza solo verso i competitor presenti nel filtro geografico corrente.",
+)
+
+c1, c2, c3, c4 = st.columns(4)
+c1.metric("Sedi visibili", len(df_filtrato))
+c2.metric("Punti Vendita", int(df_filtrato["tipo"].str.lower().str.contains("punto vendita").sum()))
+c3.metric("Magazzini", int(df_filtrato["tipo"].str.lower().str.contains("magazzino").sum()))
+c4.metric("Competitor", int(df_filtrato["tipo"].str.lower().str.contains("competitor").sum()))
+
+df_pv_base = df_filtrato[
+    df_filtrato["insegna"].str.lower().str.contains("mondo convenienza")
+    & df_filtrato["tipo"].str.lower().str.contains("punto vendita")
+]
+df_comp_base = (
+    df[df["tipo"].str.lower().str.contains("competitor")]
+    if confronto_nazionale_comp
+    else df_filtrato[df_filtrato["tipo"].str.lower().str.contains("competitor")]
+)
+
+df_prossimita = calcola_prossimita_competitor(df_pv_base, df_comp_base)
+
+if not df_prossimita.empty:
+    dentro_raggio = int((df_prossimita["Distanza (km)"] <= raggio_max_km).sum())
+    dist_media = round(float(df_prossimita["Distanza (km)"].mean()), 2)
+    dist_min = round(float(df_prossimita["Distanza (km)"].min()), 2)
+
+    k1, k2, k3 = st.columns(3)
+    k1.metric(f"PV con competitor entro {raggio_max_km} km", f"{dentro_raggio} / {len(df_prossimita)}")
+    k2.metric("Distanza media competitor più vicino", f"{dist_media} km")
+    k3.metric("Distanza minima registrata", f"{dist_min} km")
+
+if df_filtrato.empty:
+    st.warning("Nessuna sede corrisponde ai filtri selezionati.")
+else:
+    centro_lat = float(df_filtrato["lat"].mean())
+    centro_lon = float(df_filtrato["lon"].mean())
+    mappa = folium.Map(location=[centro_lat, centro_lon], zoom_start=6)

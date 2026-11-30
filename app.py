@@ -1,3 +1,4 @@
+import hashlib
 from pathlib import Path
 import folium
 import pandas as pd
@@ -10,13 +11,26 @@ CSV_PATH = Path("punti_vendita.csv")
 COLONNE_ATTESE = ["insegna", "tipo", "regione", "provincia", "citta", "indirizzo", "lat", "lon"]
 
 
+def _hash_file(path: Path) -> str:
+    if not path.exists():
+        return "missing"
+    return hashlib.md5(path.read_bytes()).hexdigest()
+
+
 @st.cache_data
-def carica_dati(path: Path) -> pd.DataFrame:
+def carica_dati(path_str: str, file_hash: str) -> pd.DataFrame:
+    path = Path(path_str)
     if not path.exists():
         return pd.DataFrame(columns=COLONNE_ATTESE)
 
-    df = pd.read_csv(path, header=None, names=COLONNE_ATTESE)
-    # Se la prima riga contiene l'intestazione testuale, la rimuove
+    df = pd.read_csv(
+        path,
+        header=None,
+        names=COLONNE_ATTESE,
+        usecols=range(8),
+        on_bad_lines="skip",
+    )
+
     if not df.empty and str(df.iloc[0]["insegna"]).strip().lower() == "insegna":
         df = df.iloc[1:].reset_index(drop=True)
 
@@ -29,13 +43,15 @@ def carica_dati(path: Path) -> pd.DataFrame:
     return df
 
 
-df = carica_dati(CSV_PATH)
+df = carica_dati(str(CSV_PATH), _hash_file(CSV_PATH))
 
 st.title("Mappa Punti Vendita, Magazzini e Competitor")
 
 if df.empty:
     st.error("Nessun dato valido trovato in punti_vendita.csv.")
     st.stop()
+
+st.caption(f"Totale sedi caricate dal CSV: {len(df)} | Tipi: {df['tipo'].value_counts().to_dict()}")
 
 # Filtri nella sidebar
 st.sidebar.header("Filtri")
@@ -56,10 +72,11 @@ tipi_sel = st.sidebar.multiselect("Tipo sede", tipi, default=tipi)
 df_filtrato = df_step2[df_step2["tipo"].isin(tipi_sel)] if tipi_sel else df_step2.iloc[0:0]
 
 # Metriche rapide
-c1, c2, c3 = st.columns(3)
+c1, c2, c3, c4 = st.columns(4)
 c1.metric("Sedi visibili", len(df_filtrato))
 c2.metric("Punti Vendita", int(df_filtrato["tipo"].str.lower().str.contains("punto vendita").sum()))
-c3.metric("Magazzini / Altri", int((~df_filtrato["tipo"].str.lower().str.contains("punto vendita")).sum()))
+c3.metric("Magazzini", int(df_filtrato["tipo"].str.lower().str.contains("magazzino").sum()))
+c4.metric("Competitor", int(df_filtrato["tipo"].str.lower().str.contains("competitor").sum()))
 
 if df_filtrato.empty:
     st.warning("Nessuna sede corrisponde ai filtri selezionati.")
@@ -75,12 +92,15 @@ else:
         if "magazzino" in tipo_low:
             colore = "darkblue"
             icona = "industry"
+        elif "competitor" in tipo_low:
+            colore = "green"
+            icona = "shopping-cart"
         elif "mondo convenienza" in insegna_low:
             colore = "red"
             icona = "home"
         else:
-            colore = "green"
-            icona = "shopping-cart"
+            colore = "orange"
+            icona = "map-marker"
 
         popup_html = (
             f"<b>{row['insegna']}</b> ({row['tipo']})<br>"

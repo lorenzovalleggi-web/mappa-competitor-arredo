@@ -1,48 +1,101 @@
+from pathlib import Path
 import folium
+import pandas as pd
+import streamlit as st
+from streamlit_folium import st_folium
 
-def crea_marker_mc(row):
-    is_magazzino = row["tipo"].strip().lower() == "magazzino"
-    
-    # PV: rosso pieno con testo bianco | Magazzino: blu scuro con bordo chiaro
-    bg_color = "#1e3a8a" if is_magazzino else "#e11d48"
-    border = "2px dashed #ffffff" if is_magazzino else "2px solid #ffffff"
-    size = 28 if is_magazzino else 32
-    label_tipo = "Magazzino" if is_magazzino else "Punto Vendita"
+st.set_page_config(page_title="Mappa Sedi & Competitor", layout="wide")
 
-    icon_html = f"""
-    <div style="
-        width: {size}px;
-        height: {size}px;
-        border-radius: 50%;
-        background-color: {bg_color};
-        border: {border};
-        color: #ffffff;
-        font-family: Arial, sans-serif;
-        font-weight: 800;
-        font-size: 11px;
-        letter-spacing: 0.5px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.4);
-    ">
-        MC
-    </div>
-    """
+CSV_PATH = Path("punti_vendita.csv")
+COLONNE_ATTESE = ["insegna", "tipo", "regione", "provincia", "citta", "indirizzo", "lat", "lon"]
 
-    popup_html = (
-        f"<b>Mondo Convenienza - {label_tipo}</b><br>"
-        f"{row['citta']} ({row['provincia']})<br>"
-        f"{row['indirizzo']}"
-    )
 
-    return folium.Marker(
-        location=[row["lat"], row["lon"]],
-        tooltip=f"MC ({label_tipo}) - {row['citta']} ({row['provincia']})",
-        popup=folium.Popup(popup_html, max_width=250),
-        icon=folium.DivIcon(
-            html=icon_html,
-            icon_size=(size, size),
-            icon_anchor=(size // 2, size // 2),
-        ),
-    )
+@st.cache_data
+def carica_dati(path: Path) -> pd.DataFrame:
+    if not path.exists():
+        return pd.DataFrame(columns=COLONNE_ATTESE)
+
+    df = pd.read_csv(path, header=None, names=COLONNE_ATTESE)
+    # Se la prima riga contiene l'intestazione testuale, la rimuove
+    if not df.empty and str(df.iloc[0]["insegna"]).strip().lower() == "insegna":
+        df = df.iloc[1:].reset_index(drop=True)
+
+    for col in ["insegna", "tipo", "regione", "provincia", "citta", "indirizzo"]:
+        df[col] = df[col].fillna("").astype(str).str.strip()
+
+    df["lat"] = pd.to_numeric(df["lat"], errors="coerce")
+    df["lon"] = pd.to_numeric(df["lon"], errors="coerce")
+    df = df.dropna(subset=["lat", "lon"]).reset_index(drop=True)
+    return df
+
+
+df = carica_dati(CSV_PATH)
+
+st.title("Mappa Punti Vendita, Magazzini e Competitor")
+
+if df.empty:
+    st.error("Nessun dato valido trovato in punti_vendita.csv.")
+    st.stop()
+
+# Filtri nella sidebar
+st.sidebar.header("Filtri")
+
+regioni = sorted(r for r in df["regione"].unique() if r)
+regioni_sel = st.sidebar.multiselect("Regione", regioni, default=regioni)
+
+df_step1 = df[df["regione"].isin(regioni_sel)] if regioni_sel else df.iloc[0:0]
+
+province = sorted(p for p in df_step1["provincia"].unique() if p)
+province_sel = st.sidebar.multiselect("Provincia", province, default=province)
+
+df_step2 = df_step1[df_step1["provincia"].isin(province_sel)] if province_sel else df_step1.iloc[0:0]
+
+tipi = sorted(t for t in df_step2["tipo"].unique() if t)
+tipi_sel = st.sidebar.multiselect("Tipo sede", tipi, default=tipi)
+
+df_filtrato = df_step2[df_step2["tipo"].isin(tipi_sel)] if tipi_sel else df_step2.iloc[0:0]
+
+# Metriche rapide
+c1, c2, c3 = st.columns(3)
+c1.metric("Sedi visibili", len(df_filtrato))
+c2.metric("Punti Vendita", int(df_filtrato["tipo"].str.lower().str.contains("punto vendita").sum()))
+c3.metric("Magazzini / Altri", int((~df_filtrato["tipo"].str.lower().str.contains("punto vendita")).sum()))
+
+if df_filtrato.empty:
+    st.warning("Nessuna sede corrisponde ai filtri selezionati.")
+else:
+    centro_lat = float(df_filtrato["lat"].mean())
+    centro_lon = float(df_filtrato["lon"].mean())
+    mappa = folium.Map(location=[centro_lat, centro_lon], zoom_start=6)
+
+    for _, row in df_filtrato.iterrows():
+        tipo_low = row["tipo"].lower()
+        insegna_low = row["insegna"].lower()
+
+        if "magazzino" in tipo_low:
+            colore = "darkblue"
+            icona = "industry"
+        elif "mondo convenienza" in insegna_low:
+            colore = "red"
+            icona = "home"
+        else:
+            colore = "green"
+            icona = "shopping-cart"
+
+        popup_html = (
+            f"<b>{row['insegna']}</b> ({row['tipo']})<br>"
+            f"{row['citta']} ({row['provincia']}) - {row['regione']}<br>"
+            f"{row['indirizzo']}"
+        )
+
+        folium.Marker(
+            location=[float(row["lat"]), float(row["lon"])],
+            tooltip=f"{row['insegna']} | {row['citta']} ({row['provincia']})",
+            popup=folium.Popup(popup_html, max_width=260),
+            icon=folium.Icon(color=colore, icon=icona, prefix="fa"),
+        ).add_to(mappa)
+
+    st_folium(mappa, width="stretch", height=550, returned_objects=[])
+
+with st.expander("Tabella dati filtrati"):
+    st.dataframe(df_filtrato, width="stretch", hide_index=True)

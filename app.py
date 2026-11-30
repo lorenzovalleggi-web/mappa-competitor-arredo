@@ -15,7 +15,7 @@ st.caption(
 )
 
 
-@st.cache_data
+@st.cache_data(ttl=60)
 def carica_dati():
   file_path = "punti_vendita.csv"
   cols_attese = [
@@ -29,15 +29,16 @@ def carica_dati():
       "lon",
   ]
 
-  try:
-    df = pd.read_csv(
-        file_path, sep=",", engine="python", on_bad_lines="skip"
+  def _leggi(sep, header_opt="infer"):
+    return pd.read_csv(
+        file_path, sep=sep, header=header_opt, engine="python", on_bad_lines="skip"
     )
+
+  try:
+    df = _leggi(",")
   except Exception:
     try:
-      df = pd.read_csv(
-          file_path, sep=";", engine="python", on_bad_lines="skip"
-      )
+      df = _leggi(";")
     except Exception:
       return pd.DataFrame(columns=cols_attese)
 
@@ -53,6 +54,18 @@ def carica_dati():
   if "lon" not in df.columns and "longitudine" in df.columns:
     df = df.rename(columns={"longitudine": "lon"})
 
+  # Recupero automatico se manca la riga di intestazione ma ci sono 8 colonne
+  if ("lat" not in df.columns or "lon" not in df.columns) and len(df.columns) == 8:
+    try:
+      df_no_hdr = _leggi(",", header_opt=None)
+      if len(df_no_hdr.columns) != 8:
+        df_no_hdr = _leggi(";", header_opt=None)
+      if len(df_no_hdr.columns) == 8:
+        df_no_hdr.columns = cols_attese
+        df = df_no_hdr
+    except Exception:
+      pass
+
   if "lat" not in df.columns or "lon" not in df.columns:
     st.error(
         "Colonne 'lat' o 'lon' non trovate in punti_vendita.csv. Colonne"
@@ -60,14 +73,7 @@ def carica_dati():
     )
     return pd.DataFrame(columns=cols_attese)
 
-  for col in [
-      "insegna",
-      "tipo",
-      "regione",
-      "provincia",
-      "citta",
-      "indirizzo",
-  ]:
+  for col in ["insegna", "tipo", "regione", "provincia", "citta", "indirizzo"]:
     if col in df.columns:
       df[col] = df[col].astype(str).str.strip()
 
@@ -82,6 +88,7 @@ def carica_dati():
 
 
 def haversine_km(lat1, lon1, lat2_array, lon2_array):
+  """Calcola la distanza in km in linea d'aria tra un punto e un array di coordinate."""
   r = 6371.0
   lat1_rad = np.radians(lat1)
   lon1_rad = np.radians(lon1)
@@ -100,6 +107,7 @@ def haversine_km(lat1, lon1, lat2_array, lon2_array):
 
 
 def calcola_distanze_mc(df):
+  """Aggiunge a ogni riga la sede Mondo Convenienza più vicina e la distanza in km."""
   df_out = df.copy()
   if df_out.empty or "insegna" not in df_out.columns:
     df_out["mc_piu_vicino"] = "N/D"
@@ -144,14 +152,13 @@ if df.empty:
       " valide."
   )
 else:
+  # --- BARRA LATERALE FILTRI ---
   st.sidebar.header("Filtri Territoriali")
   regioni = ["Tutte"] + sorted(df["regione"].dropna().unique().tolist())
   regione_sel = st.sidebar.selectbox("Regione", regioni)
 
   df_filtrato = (
-      df[df["regione"] == regione_sel]
-      if regione_sel != "Tutte"
-      else df.copy()
+      df[df["regione"] == regione_sel] if regione_sel != "Tutte" else df.copy()
   )
 
   province = ["Tutte"] + sorted(
@@ -162,9 +169,7 @@ else:
   if provincia_sel != "Tutte":
     df_filtrato = df_filtrato[df_filtrato["provincia"] == provincia_sel]
 
-  insegne_disponibili = sorted(
-      df_filtrato["insegna"].dropna().unique().tolist()
-  )
+  insegne_disponibili = sorted(df_filtrato["insegna"].dropna().unique().tolist())
   insegne_sel = st.sidebar.multiselect(
       "Insegne da visualizzare",
       options=insegne_disponibili,
@@ -198,6 +203,7 @@ else:
       "Raggio di presidio (km)", min_value=2, max_value=30, value=10, step=1
   )
 
+  # --- METRICHE ---
   col1, col2, col3, col4 = st.columns(4)
   df_comp_filtrato = df_filtrato[
       df_filtrato["insegna"].str.lower() != "mondo convenienza"
@@ -222,6 +228,7 @@ else:
       f"{dist_media} km" if dist_media is not None else "N/D",
   )
 
+  # --- MAPPA ---
   if not df_filtrato.empty:
     centro_lat = df_filtrato["lat"].mean()
     centro_lon = df_filtrato["lon"].mean()
@@ -274,8 +281,8 @@ else:
         f"{row['insegna']} - {row['citta']}"
         if is_mc
         else (
-            f"{row['insegna']} - {row['citta']} ({row['distanza_mc_km']} km"
-            " da MC)"
+            f"{row['insegna']} - {row['citta']} ({row['distanza_mc_km']} km da"
+            " MC)"
         )
     )
 
@@ -298,6 +305,7 @@ else:
 
   st_folium(m, width=1200, height=580)
 
+  # --- TABELLA RIEPILOGATIVA ---
   with st.expander(
       "Visualizza elenco tabellare punti vendita e distanze da Mondo"
       " Convenienza"
@@ -312,10 +320,8 @@ else:
         "mc_piu_vicino",
         "distanza_mc_km",
     ]
-    colonne_presenti = [
-        c for c in colonne_tabella if c in df_filtrato.columns
-    ]
+    colonne_presenti = [c for c in colonne_tabella if c in df_filtrato.columns]
     df_tab = df_filtrato[colonne_presenti].sort_values(
         by=["distanza_mc_km", "insegna"], ascending=[True, True]
     )
-    st.dataframe(df_tab, use_container_width=True)
+    st.dataframe(df_tab, use_container

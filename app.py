@@ -324,4 +324,4 @@ else:
     df_tab = df_filtrato[colonne_presenti].sort_values(
         by=["distanza_mc_km", "insegna"], ascending=[True, True]
     )
-    st.dataframe(df_tab, use_container
+    st.dataframe(df_tab, use_container_width=True)

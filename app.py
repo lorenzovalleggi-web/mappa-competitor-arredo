@@ -319,4 +319,46 @@ if df.empty:
     st.error("Nessun dato valido trovato in punti_vendita.csv.")
     st.stop()
 
-st.caption(f"Totale sedi caricate dal CSV: {len(df
+st.caption(f"Totale sedi caricate dal CSV: {len(df)} | Tipi: {df['tipo'].value_counts().to_dict()}")
+
+st.sidebar.header("Filtri Mappa")
+
+regioni = sorted(r for r in df["regione"].unique() if r)
+regioni_sel = st.sidebar.multiselect("Regione", regioni, default=regioni)
+
+df_step1 = df[df["regione"].isin(regioni_sel)] if regioni_sel else df.iloc[0:0]
+
+province = sorted(p for p in df_step1["provincia"].unique() if p)
+province_sel = st.sidebar.multiselect("Provincia", province, default=province)
+
+df_step2 = df_step1[df_step1["provincia"].isin(province_sel)] if province_sel else df_step1.iloc[0:0]
+
+tipi = sorted(t for t in df_step2["tipo"].unique() if t)
+tipi_sel = st.sidebar.multiselect("Tipo sede", tipi, default=tipi)
+
+df_filtrato = df_step2[df_step2["tipo"].isin(tipi_sel)] if tipi_sel else df_step2.iloc[0:0]
+
+st.sidebar.header("Analisi Pressione Competitiva")
+fasce_disponibili = ["Alta Pressione", "Media Pressione", "Bassa Pressione"]
+fasce_sel = st.sidebar.multiselect(
+    "Fascia Pressione PV",
+    fasce_disponibili,
+    default=fasce_disponibili,
+    help="Filtra i Punti Vendita e le relative linee/analisi per fascia di pressione competitiva.",
+)
+raggio_max_km = st.sidebar.slider("Raggio soglia linee/mappa (km)", min_value=5, max_value=200, value=50, step=5)
+mostra_linee = st.sidebar.checkbox("Mostra linee PV -> Competitor più vicino", value=True)
+confronto_nazionale_comp = st.sidebar.checkbox(
+    "Confronta PV filtrati con tutti i competitor del CSV",
+    value=True,
+    help="Se disattivato, valuta solo i competitor inclusi nei filtri geografici correnti.",
+)
+
+c1, c2, c3, c4 = st.columns(4)
+c1.metric("Sedi visibili", len(df_filtrato))
+c2.metric("Punti Vendita", int(df_filtrato["tipo"].str.lower().str.contains("punto vendita").sum()))
+c3.metric("Magazzini", int(df_filtrato["tipo"].str.lower().str.contains("magazzino").sum()))
+c4.metric("Competitor", int(df_filtrato["tipo"].str.lower().str.contains("competitor").sum()))
+
+df_pv_base = df_filtrato[
+    df_filtrato["insegna"].str.lower().str.contains("mondo convenienza")

@@ -139,4 +139,114 @@ province_sel = st.sidebar.multiselect("Provincia", province, default=province)
 df_step2 = df_step1[df_step1["provincia"].isin(province_sel)] if province_sel else df_step1.iloc[0:0]
 
 tipi = sorted(t for t in df_step2["tipo"].unique() if t)
-tipi_sel = st.sidebar.multiselect("Tipo sede", tipi, default=tipi
+tipi_sel = st.sidebar.multiselect("Tipo sede", tipi, default=tipi)
+
+df_filtrato = df_step2[df_step2["tipo"].isin(tipi_sel)] if tipi_sel else df_step2.iloc[0:0]
+
+st.sidebar.header("Analisi Prossimità (Haversine)")
+raggio_max_km = st.sidebar.slider("Raggio soglia competitor (km)", min_value=5, max_value=200, value=50, step=5)
+mostra_linee = st.sidebar.checkbox("Mostra linee PV → Competitor più vicino", value=True)
+confronto_nazionale_comp = st.sidebar.checkbox(
+    "Confronta PV filtrati con tutti i competitor del CSV",
+    value=True,
+    help="Se disattivato, calcola la distanza solo verso i competitor presenti nel filtro geografico corrente.",
+)
+
+c1, c2, c3, c4 = st.columns(4)
+c1.metric("Sedi visibili", len(df_filtrato))
+c2.metric("Punti Vendita", int(df_filtrato["tipo"].str.lower().str.contains("punto vendita").sum()))
+c3.metric("Magazzini", int(df_filtrato["tipo"].str.lower().str.contains("magazzino").sum()))
+c4.metric("Competitor", int(df_filtrato["tipo"].str.lower().str.contains("competitor").sum()))
+
+df_pv_base = df_filtrato[
+    df_filtrato["insegna"].str.lower().str.contains("mondo convenienza")
+    & df_filtrato["tipo"].str.lower().str.contains("punto vendita")
+]
+df_comp_base = (
+    df[df["tipo"].str.lower().str.contains("competitor")]
+    if confronto_nazionale_comp
+    else df_filtrato[df_filtrato["tipo"].str.lower().str.contains("competitor")]
+)
+
+df_prossimita = calcola_prossimita_competitor(df_pv_base, df_comp_base)
+
+if not df_prossimita.empty:
+    dentro_raggio = int((df_prossimita["Distanza (km)"] <= raggio_max_km).sum())
+    dist_media = round(float(df_prossimita["Distanza (km)"].mean()), 2)
+    dist_min = round(float(df_prossimita["Distanza (km)"].min()), 2)
+
+    k1, k2, k3 = st.columns(3)
+    k1.metric(f"PV con competitor entro {raggio_max_km} km", f"{dentro_raggio} / {len(df_prossimita)}")
+    k2.metric("Distanza media competitor più vicino", f"{dist_media} km")
+    k3.metric("Distanza minima registrata", f"{dist_min} km")
+
+if df_filtrato.empty:
+    st.warning("Nessuna sede corrisponde ai filtri selezionati.")
+else:
+    centro_lat = float(df_filtrato["lat"].mean())
+    centro_lon = float(df_filtrato["lon"].mean())
+    mappa = folium.Map(location=[centro_lat, centro_lon], zoom_start=6, tiles="OpenStreetMap")
+
+    for _, row in df_filtrato.iterrows():
+        tipo_low = str(row["tipo"]).lower()
+        insegna_low = str(row["insegna"]).lower()
+
+        if "magazzino" in tipo_low:
+            colore = "darkblue"
+            icona = "industry"
+        elif "competitor" in tipo_low:
+            colore = "green"
+            icona = "shopping-cart"
+        elif "mondo convenienza" in insegna_low:
+            colore = "red"
+            icona = "home"
+        else:
+            colore = "orange"
+            icona = "map-marker"
+
+        popup_testo = (
+            f"<b>{row['insegna']}</b> ({row['tipo']})<br>"
+            f"{row['citta']} ({row['provincia']}) - {row['regione']}<br>"
+            f"{row['indirizzo']}"
+        )
+
+        folium.Marker(
+            location=[float(row["lat"]), float(row["lon"])],
+            tooltip=f"{row['insegna']} | {row['citta']} ({row['provincia']})",
+            popup=folium.Popup(popup_testo, max_width=260),
+            icon=folium.Icon(color=colore, icon=icona, prefix="fa"),
+        ).add_to(mappa)
+
+    if mostra_linee and not df_prossimita.empty:
+        for _, r in df_prossimita.iterrows():
+            sotto_soglia = bool(r["Distanza (km)"] <= raggio_max_km)
+            polyline_kwargs = {
+                "locations": [
+                    [float(r["pv_lat"]), float(r["pv_lon"])],
+                    [float(r["comp_lat"]), float(r["comp_lon"])],
+                ],
+                "color": "#dc2626" if sotto_soglia else "#475569",
+                "weight": 3 if sotto_soglia else 2,
+                "opacity": 0.85 if sotto_soglia else 0.45,
+                "tooltip": (
+                    f"{r['PV Mondo Convenienza']} ↔ {r['Competitor Più Vicino']} "
+                    f"({r['Città Competitor']}): {r['Distanza (km)']} km"
+                ),
+            }
+            if not sotto_soglia:
+                polyline_kwargs["dash_array"] = "5, 5"
+
+            folium.PolyLine(**polyline_kwargs).add_to(mappa)
+
+    st_folium(mappa, width=1200, height=550)
+
+st.subheader("Prossimità Competitor Più Vicino (Distanza Haversine)")
+if df_prossimita.empty:
+    st.info("Aggiungi almeno un Punto Vendita Mondo Convenienza e un Competitor per calcolare la distanza Haversine.")
+else:
+    tabella_vista = df_prossimita.drop(columns=["pv_lat", "pv_lon", "comp_lat", "comp_lon"]).copy()
+    tabella_vista[f"Entro {raggio_max_km} km"] = df_prossimita["Distanza (km)"] <= raggio_max_km
+    st.dataframe(tabella_vista, use_container_width=True, hide_index=True)
+
+with st.expander("Tabella dati filtrati"):
+    st.dataframe(df_filtrato, use_container_width=True, hide_index=True)

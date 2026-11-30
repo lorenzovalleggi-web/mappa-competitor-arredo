@@ -15,7 +15,7 @@ st.caption(
 )
 
 
-@st.cache_data(ttl=60)
+@st.cache_data(ttl=30)
 def carica_dati():
   file_path = "punti_vendita.csv"
   cols_attese = [
@@ -139,13 +139,15 @@ def calcola_distanze_mc(df):
   return df_out
 
 
-df = calcola_distanze_mc(carica_dati())
+df_raw = carica_dati()
+df = calcola_distanze_mc(df_raw)
 
 if df.empty:
   st.warning(
       "Nessun punto vendita valido caricato. Controlla che"
-      " 'punti_vendita.csv' abbia intestazione"
-      " 'insegna,tipo,regione,provincia,citta,indirizzo,lat,lon' e righe"
+      " 'punti_vendita.csv' esista nella cartella principale del repo e"
+      " abbia intestazione"
+      " 'insegna,tipo,regione,provincia,citta,indirizzo,lat,lon' con righe"
       " valide."
   )
 else:
@@ -224,5 +226,109 @@ else:
   )
 
   if not df_filtrato.empty:
-    centro_lat = df_filtrato["lat"].mean()
-    centro_lon = df
+    centro_lat = float(df_filtrato["lat"].mean())
+    centro_lon = float(df_filtrato["lon"].mean())
+    zoom = (
+        10
+        if provincia_sel != "Tutte"
+        else (8 if regione_sel != "Tutte" else 6)
+    )
+  else:
+    centro_lat, centro_lon, zoom = 42.5, 12.5, 6
+
+  m = folium.Map(
+      location=[centro_lat, centro_lon],
+      zoom_start=zoom,
+      tiles="OpenStreetMap",
+      control_scale=True,
+  )
+
+  colori_insegna = {
+      "Mondo Convenienza": "green",
+      "IKEA": "blue",
+      "Poltronesofà": "red",
+      "Conforama": "orange",
+      "JYSK": "cadetblue",
+      "Maisons du Monde": "purple",
+  }
+
+  for _, row in df_filtrato.iterrows():
+    lat_val = float(row["lat"])
+    lon_val = float(row["lon"])
+    is_mc = str(row["insegna"]).strip().lower() == "mondo convenienza"
+    colore = colori_insegna.get(row["insegna"], "gray")
+    icona = "home" if is_mc else "shopping-cart"
+
+    if is_mc:
+      info_dist = "<b>Punto vendita Mondo Convenienza</b>"
+    else:
+      dist_txt = (
+          f"{row['distanza_mc_km']} km"
+          if pd.notna(row["distanza_mc_km"])
+          else "N/D"
+      )
+      info_dist = (
+          f"<b>MC più vicino:</b> {row['mc_piu_vicino']}<br>"
+          f"<b>Distanza in linea d'aria:</b> {dist_txt}"
+      )
+
+    popup_html = f"""
+        <b>{row['insegna']}</b><br>
+        <i>{row['tipo']}</i><br>
+        {row['indirizzo']} ({row['citta']} - {row['provincia']})<br>
+        <hr style="margin:4px 0;">
+        {info_dist}
+        """
+
+    tooltip_txt = (
+        f"{row['insegna']} - {row['citta']}"
+        if is_mc
+        else (
+            f"{row['insegna']} - {row['citta']} ({row['distanza_mc_km']} km da"
+            " MC)"
+        )
+    )
+
+    folium.Marker(
+        location=[lat_val, lon_val],
+        popup=folium.Popup(popup_html, max_width=290),
+        tooltip=tooltip_txt,
+        icon=folium.Icon(color=colore, icon=icona, prefix="fa"),
+    ).add_to(m)
+
+    if mostra_raggio and is_mc:
+      folium.Circle(
+          location=[lat_val, lon_val],
+          radius=raggio_km * 1000,
+          color="green",
+          fill=True,
+          fill_opacity=0.10,
+          tooltip=f"Raggio {raggio_km} km da MC {row['citta']}",
+      ).add_to(m)
+
+  st_folium(
+      m,
+      use_container_width=True,
+      height=580,
+      returned_objects=[],
+  )
+
+  with st.expander(
+      "Visualizza elenco tabellare punti vendita e distanze da Mondo"
+      " Convenienza"
+  ):
+    colonne_tabella = [
+        "insegna",
+        "tipo",
+        "regione",
+        "provincia",
+        "citta",
+        "indirizzo",
+        "mc_piu_vicino",
+        "distanza_mc_km",
+    ]
+    colonne_presenti = [c for c in colonne_tabella if c in df_filtrato.columns]
+    df_tab = df_filtrato[colonne_presenti].sort_values(
+        by=["distanza_mc_km", "insegna"], ascending=[True, True]
+    )
+    st.dataframe(df_tab, use_container_width=True)

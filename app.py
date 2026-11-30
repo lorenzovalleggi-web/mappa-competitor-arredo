@@ -250,4 +250,27 @@ def calcola_pressione_competitiva(df_pv: pd.DataFrame, df_comp: pd.DataFrame) ->
         if score >= 60.0:
             fascia = "Alta Pressione"
         elif score >= 30.0:
-            fascia =
+            fascia = "Media Pressione"
+        else:
+            fascia = "Bassa Pressione"
+
+        righe.append(
+            {
+                "PV Mondo Convenienza": f"{pv['insegna']} - {pv['citta']}",
+                "Regione": pv["regione"],
+                "Provincia": pv["provincia"],
+                "Città PV": pv["citta"],
+                "Score Pressione": score,
+                "Fascia Pressione": fascia,
+                "Competitor <= 10 km": n_10,
+                "Competitor <= 25 km": n_25,
+                "Competitor <= 50 km": n_50,
+                "Dettaglio <= 10 km": _formatta_dettaglio_raggio(elem_10),
+                "Dettaglio <= 25 km": _formatta_dettaglio_raggio(elem_25),
+                "Dettaglio <= 50 km": _formatta_dettaglio_raggio(elem_50),
+                "Dist. Minima (km)": round(dist_min, 2),
+                "Competitor Più Vicino": comp_min["insegna"],
+                "Città Competitor": comp_min["citta"],
+                "pv_lat": pv_lat,
+                "pv_lon": pv_lon,
+                "comp_lat": float(comp_min["lat"]),

@@ -300,4 +300,23 @@ def carica_dati(path_str: str, file_hash: str) -> pd.DataFrame:
     )
 
     if not df.empty and str(df.iloc[0]["insegna"]).strip().lower() == "insegna":
-        df = df.iloc[1:].reset_index(
+        df = df.iloc[1:].reset_index(drop=True)
+
+    for col in ["insegna", "tipo", "regione", "provincia", "citta", "indirizzo"]:
+        df[col] = df[col].fillna("").astype(str).str.strip()
+
+    df["lat"] = pd.to_numeric(df["lat"], errors="coerce")
+    df["lon"] = pd.to_numeric(df["lon"], errors="coerce")
+    df = df.dropna(subset=["lat", "lon"]).reset_index(drop=True)
+    return df
+
+
+df = carica_dati(str(CSV_PATH), _hash_file(CSV_PATH))
+
+st.title("Mappa Sedi & Pressione Competitiva")
+
+if df.empty:
+    st.error("Nessun dato valido trovato in punti_vendita.csv.")
+    st.stop()
+
+st.caption(f"Totale sedi caricate dal CSV: {len(df

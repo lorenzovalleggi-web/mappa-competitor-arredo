@@ -1,0 +1,2 @@
+# mappa-competitor-arredo
+Competitor

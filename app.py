@@ -134,4 +134,111 @@ def calcola_pressione(df_pv: pd.DataFrame, df_comp: pd.DataFrame) -> pd.DataFram
     return pd.DataFrame(rows).sort_values(by=["Score Pressione", "Dist. Minima (km)"], ascending=[False, True]).reset_index(drop=True)
 
 
-def filtro_multiselect(label: str, opts: list[str], key: str
+def filtro_multiselect(label: str, opts: list[str], key: str) -> list[str]:
+    if not opts:
+        return []
+    if key not in st.session_state:
+        st.session_state[key] = list(opts)
+    else:
+        st.session_state[key] = [x for x in st.session_state[key] if x in opts]
+        if not st.session_state[key]:
+            st.session_state[key] = list(opts)
+    return st.multiselect(label, options=opts, key=key)
+
+
+@st.cache_data
+def load_csv(p_str: str, h: str) -> tuple[pd.DataFrame, int]:
+    p = Path(p_str)
+    if not p.exists():
+        return pd.DataFrame(columns=COLONNE), 0
+    raw = pd.read_csv(p, header=None, names=COLONNE, usecols=range(8), on_bad_lines="skip")
+    if not raw.empty and str(raw.iloc[0]["insegna"]).strip().lower() == "insegna":
+        raw = raw.iloc[1:].reset_index(drop=True)
+    totale_letto = len(raw)
+
+    for col in ["insegna", "tipo", "regione", "citta", "indirizzo"]:
+        raw[col] = raw[col].fillna("").astype(str).str.strip()
+    raw["regione"] = raw["regione"].str.title()
+    raw["provincia"] = raw["provincia"].fillna("").astype(str).str.strip().str.upper()
+
+    raw["lat"] = pd.to_numeric(raw["lat"].astype(str).str.replace(",", ".", regex=False), errors="coerce")
+    raw["lon"] = pd.to_numeric(raw["lon"].astype(str).str.replace(",", ".", regex=False), errors="coerce")
+
+    pulito = raw.dropna(subset=["lat", "lon"]).reset_index(drop=True)
+    scartate = totale_letto - len(pulito)
+    return pulito, scartate
+
+
+h_val = hashlib.md5(CSV_PATH.read_bytes()).hexdigest() if CSV_PATH.exists() else "missing"
+df, righe_scartate = load_csv(str(CSV_PATH), h_val)
+
+st.title("Mappa Sedi & Pressione Competitiva")
+if df.empty:
+    st.error("Nessun dato valido in punti_vendita.csv.")
+    st.stop()
+
+if righe_scartate > 0:
+    st.warning(f"Attenzione: {righe_scartate} righe del CSV sono state ignorate per coordinate non valide.")
+
+regioni_list = sorted(r for r in df["regione"].unique() if r)
+opzioni_regioni = ["Tutte le regioni"] + regioni_list
+
+st.sidebar.header("Seleziona Regione")
+reg_attiva = st.sidebar.selectbox(
+    "Regione",
+    options=opzioni_regioni,
+    index=0,
+    key="reg_selectbox",
+)
+
+if st.sidebar.button("Mostra Tutta Italia / Reset filtri", use_container_width=True):
+    for k in ["prov_ms_key", "tipo_ms_key", "ins_ms_key"]:
+        st.session_state.pop(k, None)
+    st.rerun()
+
+st.sidebar.divider()
+st.sidebar.header("Filtri di Dettaglio")
+
+df1 = df if reg_attiva == "Tutte le regioni" else df[df["regione"] == reg_attiva]
+province_sel = filtro_multiselect("Provincia", sorted(p for p in df1["provincia"].unique() if p), "prov_ms_key")
+df2 = df1[df1["provincia"].isin(province_sel)] if province_sel else df1.iloc[0:0]
+
+tipi_sel = filtro_multiselect("Tipo sede", sorted(t for t in df2["tipo"].unique() if t), "tipo_ms_key")
+df3 = df2[df2["tipo"].isin(tipi_sel)] if tipi_sel else df2.iloc[0:0]
+
+insegne_sel = filtro_multiselect("Insegna", sorted(i for i in df3["insegna"].unique() if i), "ins_ms_key")
+df_flt = df3[df3["insegna"].isin(insegne_sel)] if insegne_sel else df3.iloc[0:0]
+
+st.sidebar.divider()
+fasce_sel = st.sidebar.multiselect(
+    "Fascia Pressione PV",
+    ["Alta Pressione", "Media Pressione", "Bassa Pressione"],
+    default=["Alta Pressione", "Media Pressione", "Bassa Pressione"],
+)
+with st.sidebar.expander("Opzioni linee & confronto", expanded=False):
+    raggio_max = st.slider("Raggio soglia linee (km)", 5, 200, 50, 5)
+    mostra_linee = st.checkbox("Mostra linee PV -> 1° Competitor", value=True)
+    confronto_naz = st.checkbox("Confronta con tutti i competitor del CSV", value=(reg_attiva == "Tutte le regioni"))
+
+st.caption(f"Area attiva: **{reg_attiva}** | Sedi valide caricate: **{len(df)}**")
+k1, k2, k3, k4 = st.columns(4)
+k1.metric("Sedi visibili", len(df_flt))
+k2.metric("Punti Vendita", int(df_flt["tipo"].str.lower().str.contains("punto vendita").sum()))
+k3.metric("Magazzini", int(df_flt["tipo"].str.lower().str.contains("magazzino").sum()))
+k4.metric("Competitor", int(df_flt["tipo"].str.lower().str.contains("competitor").sum()))
+
+df_comp_area = df_flt[df_flt["tipo"].str.lower().str.contains("competitor")]
+st.subheader(f"Dettaglio Competitor — {reg_attiva}")
+if df_comp_area.empty:
+    st.info("Nessun competitor nel perimetro selezionato.")
+else:
+    riep = (
+        df_comp_area.groupby("insegna", as_index=False)
+        .agg(
+            Sedi=("citta", "count"),
+            Province=("provincia", lambda s: ", ".join(sorted(set(p for p in s if p)))),
+            Città=("citta", lambda s: ", ".join(sorted(set(c for c in s if c)))),
+        )
+        .sort_values(by=["Sedi", "insegna"], ascending=[False, True])
+    )
+    st.dataframe(riep, use_container_width=True, hide_index

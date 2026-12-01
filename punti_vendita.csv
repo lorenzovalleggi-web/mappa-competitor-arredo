@@ -181,3 +181,76 @@ Mondo Convenienza,Nostro Punto Vendita,Piemonte,AL,Serravalle Scrivia,Via Novi 3
 Mondo Convenienza,Nostro Punto Vendita,Piemonte,TO,Collegno,Corso Francia 285,45.0842,7.5785
 Mondo Convenienza,Nostro Punto Vendita,Piemonte,AL,Casamassima,Via Noicattaro 2 Parco Commerciale Casamassima Power Center,40.9462,16.9245
 Mondo Convenienza,Magazzino,Puglia,BA,Modugno,Via dei Gerani 15,41.0842
+insegna,tipo,regione,provincia,citta,indirizzo,lat,lon
+IKEA,Competitor,Lombardia,MI,Carugate,Via dell Artigianato 7,45.5458,9.3315
+IKEA,Competitor,Lombardia,MI,Corsico,Via Marchesi 4,45.4304,9.0928
+IKEA,Competitor,Lombardia,MI,San Giuliano Milanese,Via Po 3,45.3982,9.2615
+IKEA,Competitor,Lombardia,BS,Roncadelle,Via Massimo D Antona e Marco Biagi 9,45.5242,10.1558
+IKEA,Competitor,Lombardia,MI,Milano,Via Albricci Plan and Order Point,45.4612,9.1885
+IKEA,Competitor,Lombardia,MI,Milano,CityLife Plan and Order Point,45.4782,9.1564
+IKEA,Competitor,Lombardia,MI,Milano,Cascina Merlata Plan and Order Point,45.5142,9.1045
+IKEA,Competitor,Lombardia,MB,Monza,Via Manzoni Plan and Order Point,45.5812,9.2745
+IKEA,Competitor,Lombardia,BG,Curno,Curno Plan and Order Point,45.6912,9.6148
+IKEA,Competitor,Lombardia,CO,Como,Via Asiago Plan and Order Point,45.8042,9.0915
+IKEA,Competitor,Lombardia,LC,Lecco,Largo Caleotto Plan and Order Point,45.8512,9.3985
+IKEA,Competitor,Lombardia,VA,Varese,Piazza S. Vittore Plan and Order Point,45.8182,8.8264
+IKEA,Competitor,Lombardia,PV,San Martino Siccomario,San Martino Siccomario Plan and Order Point,45.1665,9.1328
+IKEA,Competitor,Lombardia,MN,Mantova,CC La Favorita Plan and Order Point,45.1742,10.7945
+Conforama,Competitor,Lombardia,MI,San Giuliano Milanese,Via Tolstoi 85,45.3964,9.2745
+Conforama,Competitor,Lombardia,VA,Vergiate,Via Sempione 72,45.7245,8.6982
+Conforama,Competitor,Lombardia,BS,Castel Mella,Via Padania 12,45.5042,10.1485
+JYSK,Competitor,Lombardia,MB,Busnago,Busnago,45.6152,9.4712
+JYSK,Competitor,Lombardia,MI,San Giuliano Milanese,San Giuliano Milanese,45.3982,9.2845
+JYSK,Competitor,Lombardia,MI,Cusago,Cusago,45.4485,9.0342
+JYSK,Competitor,Lombardia,BG,Orio al Serio,Orio al Serio,45.6642,9.6985
+JYSK,Competitor,Lombardia,BG,Dalmine,Dalmine,45.6485,9.6042
+JYSK,Competitor,Lombardia,BG,Romano di Lombardia,Romano di Lombardia,45.5242,9.7545
+JYSK,Competitor,Lombardia,BS,Darfo Boario Terme,Darfo Boario Terme,45.8842,10.1845
+JYSK,Competitor,Lombardia,BS,Puegnago del Garda,Puegnago del Garda,45.5685,10.5142
+JYSK,Competitor,Lombardia,CO,Appiano Gentile,Appiano Gentile,45.7385,8.9785
+JYSK,Competitor,Lombardia,SO,Piantedo,Gera Lario-Piantedo,46.1342,9.4245
+JYSK,Competitor,Lombardia,LC,Osnago,Osnago,45.6742,9.3885
+JYSK,Competitor,Lombardia,VA,Gallarate,Gallarate,45.6624,8.7918
+JYSK,Competitor,Lombardia,VA,Tradate,Tradate,45.7085,8.9082
+JYSK,Competitor,Lombardia,LO,Pieve Fissiraga,Pieve Fissiraga,45.2845,9.4128
+JYSK,Competitor,Lombardia,CR,Gadesco Pieve Delmona,Gadesco Pieve Delmona,45.1584,10.0982
+JYSK,Competitor,Lombardia,MN,San Giorgio Bigarello,San Giorgio Bigarello,45.1485,10.8342
+JYSK,Competitor,Lombardia,MN,Borgo Virgilio,Borgo Virgilio,45.1142,10.7885
+JYSK,Competitor,Lombardia,SO,Castione Andevenno,Castione Andevenno,46.1642,9.8124
+Ricci Casa,Competitor,Lombardia,MI,Corsico,Via Marchesi 1,45.4312,9.0934
+Ricci Casa,Competitor,Lombardia,MB,Cornate d Adda,Via Berlinguer 48/A,45.6245,9.4685
+Ricci Casa,Competitor,Lombardia,LO,Fombio,S.S. 9 Via Emilia,45.1442,9.6885
+Grancasa,Competitor,Lombardia,MI,Legnano,Legnano,45.5868,8.9214
+Grancasa,Competitor,Lombardia,MI,Pero,Pero,45.5082,9.0845
+Semeraro,Competitor,Lombardia,BG,Stezzano,Stezzano,45.6478,9.6542
+Semeraro,Competitor,Lombardia,BS,Erbusco,Erbusco,45.5964,9.9648
+Maisons du Monde,Competitor,Lombardia,MI,Milano,Corso Buenos Aires,45.4792,9.2084
+Maisons du Monde,Competitor,Lombardia,MI,Arese,Arese,45.5624,9.0518
+Maisons du Monde,Competitor,Lombardia,MI,Cesano Boscone,Cesano Boscone,45.4428,9.0865
+Maisons du Monde,Competitor,Lombardia,MI,Segrate,Segrate,45.4892,9.2764
+Maisons du Monde,Competitor,Lombardia,MI,Rescaldina,Rescaldina,45.6198,8.9542
+Maisons du Monde,Competitor,Lombardia,BS,Roncadelle,Roncadelle,45.5245,10.1582
+Maisons du Monde,Competitor,Lombardia,BS,Lonato del Garda,Lonato del Garda,45.4682,10.4895
+Dondi Salotti,Competitor,Lombardia,MI,Corsico,Corsico,45.4368,9.1124
+Dondi Salotti,Competitor,Lombardia,MI,Cinisello Balsamo,Cinisello Balsamo,45.5512,9.2185
+Dondi Salotti,Competitor,Lombardia,MI,Cerro Maggiore,Cerro Maggiore,45.5968,8.9514
+Dondi Salotti,Competitor,Lombardia,MB,Busnago,Busnago,45.6124,9.4682
+Dondi Salotti,Competitor,Lombardia,BG,Curno,Curno,45.6912,9.6148
+Dondi Salotti,Competitor,Lombardia,BS,Roncadelle,Roncadelle,45.5218,10.1542
+Dondi Salotti,Competitor,Lombardia,CO,Como,Como,45.7864,9.0682
+Dondi Salotti,Competitor,Lombardia,CR,Cremona,Cremona,45.1342,10.0245
+Dondi Salotti,Competitor,Lombardia,LO,Pieve Fissiraga,Pieve Fissiraga,45.2845,9.4128
+Dondi Salotti,Competitor,Lombardia,MN,Porto Mantovano,Porto Mantovano,45.1892,10.7864
+Dondi Salotti,Competitor,Lombardia,PV,San Martino Siccomario,San Martino Siccomario,45.1684,9.1342
+Dondi Salotti,Competitor,Lombardia,PV,Voghera,Voghera,44.9968,9.0285
+Dondi Salotti,Competitor,Lombardia,SO,Castione Andevenno,Castione Andevenno,46.1642,9.8124
+ArredissimA,Competitor,Lombardia,MI,Corsico,Via dell Industria 2/4,45.4352,9.1105
+ArredissimA,Competitor,Lombardia,MI,Legnano,Via per Busto Arsizio 19,45.6042,8.9045
+ArredissimA,Competitor,Lombardia,MB,Lissone,Via Nuova Valassina 344,45.6252,9.2364
+ArredissimA,Competitor,Lombardia,MB,Bellusco,Via Liguria 3,45.6185,9.4182
+ArredissimA,Competitor,Lombardia,BG,Bergamo,Via Corridoni 66,45.7012,9.6885
+ArredissimA,Competitor,Lombardia,BS,Brescia,Via Oberdan 29,45.5542,10.2185
+ArredissimA,Competitor,Lombardia,CO,Como,Via Pasquale Paoli 53,45.7912,9.0715
+ArredissimA,Competitor,Lombardia,LO,Pieve Fissiraga,Via Leonardo da Vinci 17,45.2848,9.4132
+ArredissimA,Competitor,Lombardia,PV,San Martino Siccomario,Via Turati 20,45.1668,9.1332
+Febal Casa,Competitor,Lombardia,MI,Milano,Via Fatebenefratelli 18 Brera,45.4738,9.1

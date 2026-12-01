@@ -1,7 +1,6 @@
 import hashlib
 import math
 from pathlib import Path
-from branca.element import MacroElement, Template
 import folium
 import pandas as pd
 import streamlit as st
@@ -13,76 +12,16 @@ CSV_PATH = Path("punti_vendita.csv")
 COLONNE_ATTESE = ["insegna", "tipo", "regione", "provincia", "citta", "indirizzo", "lat", "lon"]
 
 STILE_MARCHI = {
-    "mondo_pv": {
-        "etichetta": "Mondo Convenienza (Punto Vendita)",
-        "colore_folium": "red",
-        "icona_fa": "home",
-        "hex": "#dc2626",
-        "gruppo": "Nostra Rete",
-    },
-    "mondo_mag": {
-        "etichetta": "Mondo Convenienza (Magazzino)",
-        "colore_folium": "darkblue",
-        "icona_fa": "industry",
-        "hex": "#1e3a8a",
-        "gruppo": "Nostra Rete",
-    },
-    "ikea": {
-        "etichetta": "IKEA",
-        "colore_folium": "orange",
-        "icona_fa": "shopping-bag",
-        "hex": "#ea580c",
-        "gruppo": "Competitor",
-    },
-    "conforama": {
-        "etichetta": "Conforama",
-        "colore_folium": "green",
-        "icona_fa": "shopping-cart",
-        "hex": "#16a34a",
-        "gruppo": "Competitor",
-    },
-    "maisons": {
-        "etichetta": "Maisons du Monde",
-        "colore_folium": "cadetblue",
-        "icona_fa": "couch",
-        "hex": "#0e7490",
-        "gruppo": "Competitor",
-    },
-    "jysk": {
-        "etichetta": "JYSK",
-        "colore_folium": "purple",
-        "icona_fa": "tag",
-        "hex": "#7e22ce",
-        "gruppo": "Competitor",
-    },
-    "poltronesofa": {
-        "etichetta": "Poltronesofà",
-        "colore_folium": "pink",
-        "icona_fa": "chair",
-        "hex": "#db2777",
-        "gruppo": "Competitor",
-    },
-    "dondi": {
-        "etichetta": "Dondi Salotti",
-        "colore_folium": "darkgreen",
-        "icona_fa": "sofa",
-        "hex": "#15803d",
-        "gruppo": "Competitor",
-    },
-    "altro_comp": {
-        "etichetta": "Altri Competitor",
-        "colore_folium": "lightgreen",
-        "icona_fa": "store",
-        "hex": "#65a30d",
-        "gruppo": "Competitor",
-    },
-    "altro": {
-        "etichetta": "Altre Sedi",
-        "colore_folium": "gray",
-        "icona_fa": "map-marker",
-        "hex": "#4b5563",
-        "gruppo": "Altro",
-    },
+    "mondo_pv": ("Mondo Convenienza (PV)", "red", "home", "#dc2626", "Nostra Rete"),
+    "mondo_mag": ("Mondo Convenienza (Magazzino)", "darkblue", "industry", "#1e3a8a", "Nostra Rete"),
+    "ikea": ("IKEA", "orange", "shopping-bag", "#ea580c", "Competitor"),
+    "conforama": ("Conforama", "green", "shopping-cart", "#16a34a", "Competitor"),
+    "maisons": ("Maisons du Monde", "cadetblue", "couch", "#0e7490", "Competitor"),
+    "jysk": ("JYSK", "purple", "tag", "#7e22ce", "Competitor"),
+    "poltronesofa": ("Poltronesofà", "pink", "chair", "#db2777", "Competitor"),
+    "dondi": ("Dondi Salotti", "darkgreen", "sofa", "#15803d", "Competitor"),
+    "altro_comp": ("Altri Competitor", "lightgreen", "store", "#65a30d", "Competitor"),
+    "altro": ("Altre Sedi", "gray", "map-marker", "#4b5563", "Altro"),
 }
 
 
@@ -91,142 +30,166 @@ def classifica_stile_sede(insegna: str, tipo: str) -> dict:
     tp = str(tipo).strip().lower()
 
     if "magazzino" in tp:
-        return STILE_MARCHI["mondo_mag"]
-    if "mondo convenienza" in ins:
-        return STILE_MARCHI["mondo_pv"]
-    if "ikea" in ins:
-        return STILE_MARCHI["ikea"]
-    if "conforama" in ins:
-        return STILE_MARCHI["conforama"]
-    if "maisons du monde" in ins:
-        return STILE_MARCHI["maisons"]
-    if "jysk" in ins:
-        return STILE_MARCHI["jysk"]
-    if "poltronesof" in ins:
-        return STILE_MARCHI["poltronesofa"]
-    if "dondi" in ins:
-        return STILE_MARCHI["dondi"]
-    if "competitor" in tp:
-        base = dict(STILE_MARCHI["altro_comp"])
-        if insegna.strip():
-            base["etichetta"] = insegna.strip()
-        return base
+        chiave = "mondo_mag"
+    elif "mondo convenienza" in ins:
+        chiave = "mondo_pv"
+    elif "ikea" in ins:
+        chiave = "ikea"
+    elif "conforama" in ins:
+        chiave = "conforama"
+    elif "maisons du monde" in ins:
+        chiave = "maisons"
+    elif "jysk" in ins:
+        chiave = "jysk"
+    elif "poltronesof" in ins:
+        chiave = "poltronesofa"
+    elif "dondi" in ins:
+        chiave = "dondi"
+    elif "competitor" in tp:
+        chiave = "altro_comp"
+    else:
+        chiave = "altro"
 
-    base = dict(STILE_MARCHI["altro"])
-    if insegna.strip():
-        base["etichetta"] = insegna.strip()
-    return base
+    etichetta, colore, icona, hex_col, gruppo = STILE_MARCHI[chiave]
+    if chiave in ("altro_comp", "altro") and insegna.strip():
+        etichetta = insegna.strip()
 
-
-def aggiungi_legenda_folium(mappa: folium.Map, voci_legenda: list[dict]) -> None:
-    if not voci_legenda:
-        return
-
-    righe_html = []
-    for voce in voci_legenda:
-        righe_html.append(
-            f'<div style="display:flex;align-items:center;gap:8px;margin:4px 0;font-size:12px;color:#111827;">'
-            f'<span style="display:inline-block;width:12px;height:12px;border-radius:50%;'
-            f'background:{voce["hex"]};border:1px solid #1f2937;flex-shrink:0;"></span>'
-            f'<span>{voce["etichetta"]}</span>'
-            f'</div>'
-        )
-
-    blocco_righe = "".join(righe_html)
-    template_html = f"""
-    {{% macro html(this, kwargs) %}}
-    <div style="
-        position: fixed;
-        bottom: 24px;
-        left: 16px;
-        z-index: 9999;
-        background: rgba(255, 255, 255, 0.94);
-        border: 1px solid #d1d5db;
-        border-radius: 8px;
-        padding: 10px 12px;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-        max-height: 260px;
-        overflow-y: auto;
-        font-family: sans-serif;
-    ">
-        <div style="font-weight:700;font-size:12px;margin-bottom:6px;color:#111827;border-bottom:1px solid #e5e7eb;padding-bottom:4px;">
-            Legenda Marchi &amp; Sedi
-        </div>
-        {blocco_righe}
-    </div>
-    {{% endmacro %}}
-    """
-    macro = MacroElement()
-    macro._template = Template(template_html)
-    mappa.get_root().add_child(macro)
+    return {
+        "etichetta": etichetta,
+        "colore_folium": colore,
+        "icona_fa": icona,
+        "hex": hex_col,
+        "gruppo": gruppo,
+    }
 
 
 def _hash_file(path: Path) -> str:
-    if not path.exists():
-        return "missing"
-    return hashlib.md5(path.read_bytes()).hexdigest()
+    return hashlib.md5(path.read_bytes()).hexdigest() if path.exists() else "missing"
 
 
 def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    raggio_terra_km = 6371.0
-    phi1 = math.radians(lat1)
-    phi2 = math.radians(lat2)
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
     d_phi = math.radians(lat2 - lat1)
     d_lambda = math.radians(lon2 - lon1)
-
-    a = (
-        math.sin(d_phi / 2.0) ** 2
-        + math.cos(phi1) * math.cos(phi2) * math.sin(d_lambda / 2.0) ** 2
-    )
-    c = 2.0 * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
-    return raggio_terra_km * c
+    a = math.sin(d_phi / 2.0) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(d_lambda / 2.0) ** 2
+    return 6371.0 * 2.0 * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
 
 
-def _formatta_dettaglio_raggio(elementi_raggio: list[tuple[float, pd.Series]]) -> str:
-    if not elementi_raggio:
+def _formatta_dettaglio(elementi: list[tuple[float, pd.Series]]) -> str:
+    if not elementi:
         return "Nessuno"
-    return ", ".join(
-        f"{comp['insegna']} ({comp['citta']} {d:.1f} km)"
-        for d, comp in elementi_raggio
-    )
+    return ", ".join(f"{c['insegna']} ({c['citta']} {d:.1f} km)" for d, c in elementi)
 
 
 def calcola_pressione_competitiva(df_pv: pd.DataFrame, df_comp: pd.DataFrame) -> pd.DataFrame:
-    colonne_vuote = [
-        "PV Mondo Convenienza",
-        "Regione",
-        "Provincia",
-        "Città PV",
-        "Score Pressione",
-        "Fascia Pressione",
-        "Competitor <= 10 km",
-        "Competitor <= 25 km",
-        "Competitor <= 50 km",
-        "Dettaglio <= 10 km",
-        "Dettaglio <= 25 km",
-        "Dettaglio <= 50 km",
-        "Dist. Minima (km)",
-        "Competitor Più Vicino",
-        "Città Competitor",
-        "pv_lat",
-        "pv_lon",
-        "comp_lat",
-        "comp_lon",
-    ]
     if df_pv.empty or df_comp.empty:
-        return pd.DataFrame(columns=colonne_vuote)
+        return pd.DataFrame()
 
     righe = []
     for _, pv in df_pv.iterrows():
-        pv_lat = float(pv["lat"])
-        pv_lon = float(pv["lon"])
+        pv_lat, pv_lon = float(pv["lat"]), float(pv["lon"])
+        distanze = sorted(
+            ((haversine_km(pv_lat, pv_lon, float(c["lat"]), float(c["lon"])), c) for _, c in df_comp.iterrows()),
+            key=lambda x: x[0],
+        )
+        dist_min, comp_min = distanze[0]
 
-        distanze = []
-        for _, comp in df_comp.iterrows():
-            comp_lat = float(comp["lat"])
-            comp_lon = float(comp["lon"])
-            d = haversine_km(pv_lat, pv_lon, comp_lat, comp_lon)
-            distanze.append((d, comp))
+        e10 = [(d, c) for d, c in distanze if d <= 10.0]
+        e25 = [(d, c) for d, c in distanze if d <= 25.0]
+        e50 = [(d, c) for d, c in distanze if d <= 50.0]
+        n10, n25, n50 = len(e10), len(e25), len(e50)
 
-        distanze.sort(key=lambda item: item[0])
-        dist_min, comp_
+        peso = (n10 * 35.0) + (max(0, n25 - n10) * 18.0) + (max(0, n50 - n25) * 8.0)
+        bonus = max(0.0, (50.0 - min(dist_min, 50.0)) / 50.0) * 25.0
+        score = min(100.0, round(peso + bonus, 1))
+        fascia = "Alta Pressione" if score >= 60.0 else ("Media Pressione" if score >= 30.0 else "Bassa Pressione")
+
+        righe.append({
+            "PV Mondo Convenienza": f"{pv['insegna']} - {pv['citta']}",
+            "Regione": pv["regione"],
+            "Provincia": pv["provincia"],
+            "Città PV": pv["citta"],
+            "Score Pressione": score,
+            "Fascia Pressione": fascia,
+            "Competitor <= 10 km": n10,
+            "Competitor <= 25 km": n25,
+            "Competitor <= 50 km": n50,
+            "Dettaglio <= 10 km": _formatta_dettaglio(e10),
+            "Dettaglio <= 25 km": _formatta_dettaglio(e25),
+            "Dettaglio <= 50 km": _formatta_dettaglio(e50),
+            "Dist. Minima (km)": round(dist_min, 2),
+            "Competitor Più Vicino": comp_min["insegna"],
+            "Città Competitor": comp_min["citta"],
+            "pv_lat": pv_lat,
+            "pv_lon": pv_lon,
+            "comp_lat": float(comp_min["lat"]),
+            "comp_lon": float(comp_min["lon"]),
+        })
+
+    return (
+        pd.DataFrame(righe)
+        .sort_values(by=["Score Pressione", "Dist. Minima (km)"], ascending=[False, True])
+        .reset_index(drop=True)
+    )
+
+
+def _filtro_compatto(label: str, opzioni: list[str], key_prefix: str, compatto: bool) -> list[str]:
+    state_key = f"{key_prefix}_sel"
+    if state_key not in st.session_state or not set(st.session_state[state_key]).issubset(set(opzioni)):
+        st.session_state[state_key] = list(opzioni)
+
+    attuali = [x for x in st.session_state[state_key] if x in opzioni]
+    tutto_sel = len(opzioni) > 0 and len(attuali) == len(opzioni)
+
+    if compatto and tutto_sel:
+        st.caption(f"**{label}:** Tutte ({len(opzioni)}/{len(opzioni)})")
+        with st.expander(f"Modifica {label.lower()}", expanded=False):
+            scelta = st.multiselect(label, opzioni, default=attuali, key=f"{key_prefix}_exp", label_visibility="collapsed")
+            st.session_state[state_key] = scelta
+            return scelta
+
+    scelta = st.multiselect(label, opzioni, default=attuali, key=f"{key_prefix}_ms")
+    st.session_state[state_key] = scelta
+    return scelta
+
+
+@st.cache_data
+def carica_dati(path_str: str, file_hash: str) -> pd.DataFrame:
+    path = Path(path_str)
+    if not path.exists():
+        return pd.DataFrame(columns=COLONNE_ATTESE)
+
+    df = pd.read_csv(path, header=None, names=COLONNE_ATTESE, usecols=range(8), on_bad_lines="skip")
+    if not df.empty and str(df.iloc[0]["insegna"]).strip().lower() == "insegna":
+        df = df.iloc[1:].reset_index(drop=True)
+
+    for col in ["insegna", "tipo", "regione", "provincia", "citta", "indirizzo"]:
+        df[col] = df[col].fillna("").astype(str).str.strip()
+
+    df["lat"] = pd.to_numeric(df["lat"], errors="coerce")
+    df["lon"] = pd.to_numeric(df["lon"], errors="coerce")
+    return df.dropna(subset=["lat", "lon"]).reset_index(drop=True)
+
+
+df = carica_dati(str(CSV_PATH), _hash_file(CSV_PATH))
+st.title("Mappa Sedi & Pressione Competitiva")
+
+if df.empty:
+    st.error("Nessun dato valido trovato in punti_vendita.csv.")
+    st.stop()
+
+st.caption(f"Sedi caricate: {len(df)} | Tipi: {df['tipo'].value_counts().to_dict()}")
+
+st.sidebar.header("Filtri Mappa")
+c_top1, c_top2 = st.sidebar.columns(2)
+with c_top1:
+    compatto = st.checkbox("Compatto", value=True)
+with c_top2:
+    if st.button("Reset", use_container_width=True):
+        for k in ["reg_sel", "prov_sel", "tipo_sel", "ins_sel"]:
+            st.session_state.pop(k, None)
+        st.rerun()
+
+regioni = sorted(r for r in df["regione"].unique() if r)
+regioni_sel = _filtro_compatto("Regione", regioni, "reg", compatto)
+df1 =

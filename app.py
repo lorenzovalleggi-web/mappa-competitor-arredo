@@ -179,4 +179,90 @@ else:
         st.dataframe(df_comp_area[["insegna", "provincia", "citta", "indirizzo"]].sort_values(["insegna", "provincia", "citta"]), use_container_width=True, hide_index=True)
 
 df_pv = df_flt[df_flt["insegna"].str.lower().str.contains("mondo convenienza") & df_flt["tipo"].str.lower().str.contains("punto vendita")]
-df_p_all = calcola
+df_p_all = calcola_pressione(df_pv, df[df["tipo"].str.lower().str.contains("competitor")] if confronto_naz else df_comp_area)
+df_p = df_p_all[df_p_all["Fascia Pressione"].isin(fasce_sel)].reset_index(drop=True) if not df_p_all.empty else df_p_all
+
+if not df_p_all.empty:
+    critici = df_p_all[df_p_all["Fascia Pressione"] == "Alta Pressione"]
+    st.subheader("Focus PV Critici in Alta Pressione")
+    if critici.empty:
+        st.info("Nessun PV in Alta Pressione nel perimetro selezionato.")
+    else:
+        for _, cr in critici.iterrows():
+            st.error(f"**{cr['PV Mondo Convenienza']}** ({cr['Provincia']}) — Score **{cr['Score Pressione']} / 100** | 1°: **{cr['Competitor Più Vicino']}** a **{cr['Dist. Minima (km)']} km** ({cr['Città Competitor']})")
+            with st.expander(f"Competitor entro 10, 25 e 50 km — {cr['Città PV']}"):
+                st.markdown(f"- **Entro 10 km ({cr['Competitor <= 10 km']}):** {cr['Dettaglio <= 10 km']}\n- **Entro 25 km ({cr['Competitor <= 25 km']}):** {cr['Dettaglio <= 25 km']}\n- **Entro 50 km ({cr['Competitor <= 50 km']}):** {cr['Dettaglio <= 50 km']}")
+
+st.subheader(f"Mappa — {reg_attiva}")
+if df_flt.empty:
+    st.warning("Nessuna sede corrisponde ai filtri selezionati.")
+else:
+    voci = {}
+    for _, r in df_flt.iterrows():
+        s = stile_sede(r["insegna"], r["tipo"])
+        gk = f"{s['gruppo']}|{s['etichetta']}|{s['hex']}"
+        voci.setdefault(gk, {"etichetta": s["etichetta"], "hex": s["hex"], "gruppo": s["gruppo"], "n": 0})["n"] += 1
+
+    focus_brand = st.session_state.get("focus_brand")
+    with st.expander("Legenda (clicca su un marchio per zoomare sulla mappa)", expanded=True):
+        if focus_brand:
+            c_f1, c_f2 = st.columns([3, 1])
+            c_f1.info(f"Focus mappa attivo su: **{focus_brand}** (+ Nostra Rete per riferimento)")
+            if c_f2.button("Mostra tutti i marchi", use_container_width=True):
+                st.session_state.pop("focus_brand", None)
+                st.session_state["scroll_to_map"] = True
+                st.rerun()
+
+        l1, l2 = st.columns(2)
+        for col_box, titolo, cond in [(l1, "**Nostra Rete**", lambda g: g != "Competitor"), (l2, "**Competitor**", lambda g: g == "Competitor")]:
+            with col_box:
+                st.markdown(titolo)
+                for idx_v, v in enumerate(voci.values()):
+                    if cond(v["gruppo"]):
+                        attivo = focus_brand == v["etichetta"]
+                        b1, b2 = st.columns([0.1, 0.9])
+                        b1.markdown(f'<div style="width:14px;height:14px;border-radius:50%;background:{v["hex"]};margin-top:10px;"></div>', unsafe_allow_html=True)
+                        if b2.button(f"{'▶ ' if attivo else ''}{v['etichetta']} ({v['n']})", key=f"leg_{idx_v}_{v['etichetta']}", use_container_width=True, type="primary" if attivo else "secondary"):
+                            st.session_state["focus_brand"] = None if attivo else v["etichetta"]
+                            st.session_state["scroll_to_map"] = True
+                            st.rerun()
+
+    st.markdown('<div id="mappa-focus"></div>', unsafe_allow_html=True)
+    if st.session_state.pop("scroll_to_map", False):
+        components.html("<script>const el=window.parent.document.getElementById('mappa-focus');if(el){el.scrollIntoView({behavior:'smooth',block:'start'});}</script>", height=0)
+
+    if focus_brand:
+        df_mappa = df_flt[df_flt.apply(lambda r: stile_sede(r["insegna"], r["tipo"])["etichetta"] == focus_brand or stile_sede(r["insegna"], r["tipo"])["gruppo"] != "Competitor", axis=1)]
+        df_focus_solo = df_flt[df_flt.apply(lambda r: stile_sede(r["insegna"], r["tipo"])["etichetta"] == focus_brand, axis=1)]
+    else:
+        df_mappa, df_focus_solo = df_flt, df_flt
+
+    mappa = folium.Map(location=[float(df_mappa["lat"].mean()), float(df_mappa["lon"].mean())], zoom_start=8 if reg_attiva != "Tutte le regioni" else 6, tiles="OpenStreetMap")
+    for _, r in df_mappa.iterrows():
+        s = stile_sede(r["insegna"], r["tipo"])
+        folium.Marker([float(r["lat"]), float(r["lon"])], tooltip=f"{r['insegna']} | {r['citta']} ({r['provincia']})", popup=f"<b>{r['insegna']}</b> ({r['tipo']})<br>{r['citta']} ({r['provincia']})<br>{r['indirizzo']}", icon=folium.Icon(color=s["colore"], icon=s["icona"], prefix="fa")).add_to(mappa)
+
+    if mostra_linee and not df_p.empty and not focus_brand:
+        for _, r in df_p.iterrows():
+            vic = bool(r["Dist. Minima (km)"] <= raggio_max)
+            folium.PolyLine([[float(r["pv_lat"]), float(r["pv_lon"])], [float(r["comp_lat"]), float(r["comp_lon"])]], color="#dc2626" if vic else "#475569", weight=3 if vic else 2, opacity=0.85 if vic else 0.45, dash_array=None if vic else "5, 5", tooltip=f"{r['PV Mondo Convenienza']} <-> {r['Competitor Più Vicino']}: {r['Dist. Minima (km)']} km").add_to(mappa)
+
+    bounds_df = df_focus_solo if (focus_brand and not df_focus_solo.empty) else df_mappa
+    if len(bounds_df) > 1 and (reg_attiva != "Tutte le regioni" or focus_brand):
+        mappa.fit_bounds([[float(bounds_df["lat"].min()), float(bounds_df["lon"].min())], [float(bounds_df["lat"].max()), float(bounds_df["lon"].max())]], padding=(25, 25))
+    elif len(bounds_df) == 1:
+        mappa.location = [float(bounds_df.iloc[0]["lat"]), float(bounds_df.iloc[0]["lon"])]
+        mappa.zoom_start = 13
+
+    st_folium(mappa, width=1200, height=550, key=f"map_{reg_attiva}_{focus_brand}_{len(df_mappa)}", returned_objects=[])
+
+st.subheader("Indice di Pressione Competitiva")
+if df_p.empty:
+    st.info("Nessun Punto Vendita corrisponde ai filtri selezionati.")
+else:
+    tab = df_p.drop(columns=["pv_lat", "pv_lon", "comp_lat", "comp_lon"])
+    st.dataframe(tab, use_container_width=True, hide_index=True)
+    st.download_button("Scarica CSV Pressione Competitiva", data=tab.to_csv(index=False).encode("utf-8"), file_name="pressione_competitiva_mc.csv", mime="text/csv")
+
+with st.expander("Tabella dati filtrati"):
+    st.dataframe(df_flt, use_container_width=True, hide_index=True)

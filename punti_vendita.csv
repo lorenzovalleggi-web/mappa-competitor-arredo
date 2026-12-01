@@ -177,6 +177,18 @@ Grancasa,Competitor,Lombardia,MI,Legnano,Via C. Jucker 1/3,45.5868,8.9214
 Grancasa,Competitor,Lombardia,MI,Pero,Via Vincenzo Monti 2,45.5082,9.0845
 Semeraro,Competitor,Lombardia,BG,Stezzano,Via Boito 4,45.6478,9.6542
 Semeraro,Competitor,Lombardia,BS,Erbusco,Via Cantarane 4,45.5964,9.9648
+IKEA,Competitor,Lombardia,MI,Carugate,Via dell Artigianato 7,45.5458,9.3315
+IKEA,Competitor,Lombardia,MI,Corsico,Via Eugenio Curiel 25,45.4304,9.0928
+IKEA,Competitor,Lombardia,MI,San Giuliano Milanese,Via Po 1/3,45.3982,9.2615
+IKEA,Competitor,Lombardia,BS,Roncadelle,Via Enrico Mattei 16/18,45.5242,10.1558
+IKEA,Competitor,Lombardia,MI,Milano,Via Albricci 9 Plan and Order Point,45.4612,9.1885
+IKEA,Competitor,Lombardia,MI,Arese,Via Giuseppe Eugenio Luraghi 11 Il Centro,45.5624,9.0518
+IKEA,Competitor,Lombardia,CO,Como,Via Vittorio Emanuele II 63 Plan and Order Point,45.8095,9.0832
+IKEA,Competitor,Lombardia,BG,Curno,Via Europa 37 Le Vele,45.6912,9.6148
+Conforama,Competitor,Lombardia,BG,Bergamo,Via Pietro Spino 10,45.6845,9.6712
+Conforama,Competitor,Lombardia,BS,Vergiano / Brescia,Via Orzinuovi 127,45.5238,10.1815
+Conforama,Competitor,Lombardia,CO,Montano Lucino,Via Varesina 1,45.7688,9.0465
+Conforama,Competitor,Lombardia,MN,Curtatone,Via Pietro Nenni 14,45.1462,10.7425
 Maisons du Monde,Competitor,Lombardia,MI,Milano,Corso Buenos Aires 59,45.4792,9.2084
 Maisons du Monde,Competitor,Lombardia,MI,Arese,Via Giuseppe Eugenio Luraghi 11 Il Centro,45.5624,9.0518
 Maisons du Monde,Competitor,Lombardia,MI,Cesano Boscone,Via Benedetto Croce 9/11,45.4428,9.0865
@@ -184,6 +196,96 @@ Maisons du Monde,Competitor,Lombardia,MI,Segrate,Via Lambretta,45.4892,9.2764
 Maisons du Monde,Competitor,Lombardia,MI,Rescaldina,Via Fratelli d Italia 16,45.6198,8.9542
 Maisons du Monde,Competitor,Lombardia,BS,Roncadelle,Via Luigi Einaudi Elnos Shopping,45.5245,10.1582
 Maisons du Monde,Competitor,Lombardia,BS,Lonato del Garda,Via Tiracollo 13,45.4682,10.4895
+JYSK,Competitor,Lombardia,MI,Cinisello Balsamo,Viale Fulvio Testi 223,45.5542,9.2165
+JYSK,Competitor,Lombardia,MI,Corsico,Viale Italia 50,45.4342,9.1085
+JYSK,Competitor,Lombardia,MI,Rescaldina,Via Fratelli d Italia 16,45.6198,8.9542
+JYSK,Competitor,Lombardia,MB,Lissone,Via Nuova Valassina 334,45.6245,9.2368
+JYSK,Competitor,Lombardia,MB,Busnago,Via Italia 197 Globo,45.6152,9.4712
+JYSK,Competitor,Lombardia,BG,Curno,Via Enrico Fermi 1,45.6924,9.6118
+JYSK,Competitor,Lombardia,BG,Antegnate,Via del Commercio 3,45.4865,9.7912
+JYSK,Competitor,Lombardia,BS,Roncadelle,Via Luigi Einaudi 5,45.5218,10.1542
+JYSK,Competitor,Lombardia,BS,Lonato del Garda,Via Mantova 36,45.4628,10.4845
+JYSK,Competitor,Lombardia,VA,Varese,Viale Belforte 315,45.8068,8.8542
+JYSK,Competitor,Lombardia,VA,Busto Arsizio,Corso Sempione 194,45.6245,8.8642
+JYSK,Competitor,Lombardia,CO,Montano Lucino,Via Varesina 1,45.7688,9.0465
+JYSK,Competitor,Lombardia,PV,San Martino Siccomario,Via Turati 25,45.1665,9.1328
+JYSK,Competitor,Lombardia,CR,Cremona,Via Castelleone 108,45.1482,10.0045
+JYSK,Competitor,Lombardia,MN,Porto Mantovano,Via Cesare Pavese 8,45.1895,10.7868
+Dondi Salotti,Competitor,Lombardia,MI,Corsico,Via dell Industria 10,45.4368,9.1124
+Dondi Salotti,Competitor,Lombardia,MI,Cinisello Balsamo,Viale Fulvio Testi 188,45.5512,9.2185
+Dondi Salotti,Competitor,Lombardia,MI,Cerro Maggiore,S.S. 527 Saronnese Km 27,45.5968,8.9514
+Dondi Salotti,Competitor,Lombardia,MB,Busnago,Via Italia 162,45.6124,9.4682
+Dondi Salotti,Competitor,Lombardia,BG,Curno,Via Europa 37 Parco Commerciale Le Vele,45.6912,9.6148
+Dondi Salotti,Competitor,Lombardia,BS,Roncadelle,Via Luigi Einaudi 5,45.5218,10.1542
+Dondi Salotti,Competitor,Lombardia,CO,Como,Via Pasquale Paoli 118,45.7864,9.0682
+Dondi Salotti,Competitor,Lombardia,CR,Cremona,Via dell Artigianato 7,45.1342,10.0245
+Dondi Salotti,Competitor,Lombardia,LO,Pieve Fissiraga,Via Leonardo Da Vinci 18,45.2845,9.4128
+Dondi Salotti,Competitor,Lombardia,MN,Porto Mantovano,Via Cesare Pavese 6,45.1892,10.7864
+Dondi Salotti,Competitor,Lombardia,PV,San Martino Siccomario,Via Gabba 16,45.1684,9.1342
+Dondi Salotti,Competitor,Lombardia,PV,Voghera,Via Piacenza 214,44.9968,9.0285
+Dondi Salotti,Competitor,Lombardia,SO,Castione Andevenno,Viale Bruno Tirelli 371,46.1642,9.8124
+Poltronesofa,Competitor,Lombardia,MI,Milano,Viale Certosa 148,45.4982,9.1468
+Poltronesofa,Competitor,Lombardia,MI,Milano,Piazzale Loreto 1,45.4915,9.2152
+Poltronesofa,Competitor,Lombardia,MI,Milano,Via Tertulliano 3,45.4568,9.2184
+Poltronesofa,Competitor,Lombardia,MI,Corsico,Viale Italia 50,45.4342,9.1085
+Poltronesofa,Competitor,Lombardia,MI,Cinisello Balsamo,Viale Fulvio Testi 115,45.5428,9.2142
+Poltronesofa,Competitor,Lombardia,MB,Lissone,Lissone,45.6124,9.2428
+Poltronesofa,Competitor,Lombardia,MB,Busnago,Busnago,45.6115,9.4695
+Poltronesofa,Competitor,Lombardia,MI,Rescaldina,Rescaldina,45.6185,8.9528
+Poltronesofa,Competitor,Lombardia,MI,Rozzano,Rozzano,45.3864,9.1568
+Poltronesofa,Competitor,Lombardia,MI,Trezzano sul Naviglio,Trezzano sul Naviglio,45.4268,9.0642
+Poltronesofa,Competitor,Lombardia,BG,Curno,Curno,45.6905,9.6155
+Poltronesofa,Competitor,Lombardia,BS,Roncadelle,Roncadelle,45.5225,10.1558
+Poltronesofa,Competitor,Lombardia,BS,Lonato del Garda,Lonato del Garda,45.4675,10.4882
+Poltronesofa,Competitor,Lombardia,CO,Montano Lucino,Montano Lucino,45.7685,9.0482
+Poltronesofa,Competitor,Lombardia,VA,Gallarate,Gallarate,45.6624,8.7918
+Poltronesofa,Competitor,Lombardia,PV,San Martino Siccomario,San Martino Siccomario,45.1678,9.1335
+Poltronesofa,Competitor,Lombardia,PV,Voghera,Via Piacenza,44.9962,9.0278
+Poltronesofa,Competitor,Lombardia,CR,Cremona,Cremona,45.1335,10.0228
+Poltronesofa,Competitor,Lombardia,MN,Mantova,Mantova,45.1564,10.7914
+Poltronesofa,Competitor,Lombardia,LC,Lecco,Lecco,45.8566,9.3976
+Chateau d Ax,Competitor,Lombardia,MI,Milano,Viale Premuda 2,45.4682,9.2045
+Chateau d Ax,Competitor,Lombardia,MI,Cinisello Balsamo,Via Milanese 136,45.5468,9.2042
+Chateau d Ax,Competitor,Lombardia,MI,Legnano,Via E. Dandolo 39,45.5912,8.9128
+Chateau d Ax,Competitor,Lombardia,CR,Vaiano Cremasco,Via Alfredo Galli 25,45.3742,9.5864
+Chateau d Ax,Competitor,Lombardia,MB,Lissone,Lissone,45.6118,9.2435
+Chateau d Ax,Competitor,Lombardia,BG,Curno,Curno,45.6898,9.6142
+Chateau d Ax,Competitor,Lombardia,BS,Brescia,Brescia,45.5416,10.2118
+Chateau d Ax,Competitor,Lombardia,VA,Gallarate,Gallarate,45.6618,8.7925
+Chateau d Ax,Competitor,Lombardia,PV,Pavia,Pavia,45.1847,9.1582
+Divani & Divani,Competitor,Lombardia,MI,Milano,Viale Achille Papa 22,45.4924,9.1512
+Divani & Divani,Competitor,Lombardia,MI,Milano,Viale Cassala,45.4518,9.1684
+Divani & Divani,Competitor,Lombardia,MI,Carugate,Carugate,45.5518,9.3364
+Divani & Divani,Competitor,Lombardia,MI,Cinisello Balsamo,Cinisello Balsamo,45.5504,9.2178
+Divani & Divani,Competitor,Lombardia,MB,Busnago,Busnago,45.6112,9.4688
+Divani & Divani,Competitor,Lombardia,BS,Brescia,Via XX Settembre 68,45.5342,10.2145
+Divani & Divani,Competitor,Lombardia,BS,Lonato del Garda,Via Tiracollo 13,45.4685,10.4892
+Divani & Divani,Competitor,Lombardia,CO,Grandate,Grandate,45.7542,9.0485
+Divani & Divani,Competitor,Lombardia,VA,Gallarate,Gallarate,45.6632,8.7912
+Perdormire,Competitor,Lombardia,MI,Milano,Viale Filippetti 1,45.4564,9.2042
+Perdormire,Competitor,Lombardia,MI,Milano,Viale Umbria 82,45.4582,9.2168
+Perdormire,Competitor,Lombardia,MI,Milano,Piazza Simone Bolivar 4,45.4524,9.1562
+Perdormire,Competitor,Lombardia,MI,Milano,Piazza Caneva 7,45.4812,9.1745
+Perdormire,Competitor,Lombardia,MI,Cinisello Balsamo,Viale Fulvio Testi 117,45.5432,9.2146
+Perdormire,Competitor,Lombardia,MI,Trezzano sul Naviglio,Via Leonardo da Vinci 97,45.4245,9.0582
+Perdormire,Competitor,Lombardia,MB,Lissone,Via Gen. Gaetano Giardino,45.6132,9.2418
+Perdormire,Competitor,Lombardia,VA,Busto Arsizio,Corso Sempione 194 Mizar Park,45.6245,8.8642
+Perdormire,Competitor,Lombardia,VA,Saronno,Via Luigi Lazzaroni 5,45.6248,9.0365
+Perdormire,Competitor,Lombardia,CO,Montano Lucino,Via Adda 4/A,45.7692,9.0475
+Perdormire,Competitor,Lombardia,BG,Curno,Curno,45.6908,9.6148
+Perdormire,Competitor,Lombardia,BS,Roncadelle,Roncadelle,45.5232,10.1564
+Perdormire,Competitor,Lombardia,PV,Pavia,Pavia,45.1842,9.1576
+Perdormire,Competitor,Lombardia,CR,Cremona,Cremona,45.1348,10.0238
+Perdormire,Competitor,Lombardia,MN,Mantova,Mantova,45.1568,10.7922
+Outlet Lops,Competitor,Lombardia,MI,Trezzano sul Naviglio,Trezzano sul Naviglio,45.4258,9.0615
+Outlet Lops,Competitor,Lombardia,MI,Cinisello Balsamo,Cinisello Balsamo,45.5495,9.2162
+Radaelli Arredamenti Outlet,Competitor,Lombardia,CO,Arosio,Arosio,45.7168,9.2084
+Arredo Mobili Outlet,Competitor,Lombardia,BS,Travagliato,Via Aldo Moro 75,45.5248,10.0842
+Arredo Mobili Outlet,Competitor,Lombardia,BG,Bergamo,Via G. Suardi 61,45.6984,9.6742
+Arredo Mobili Outlet,Competitor,Lombardia,BG,Osio Sopra,Osio Sopra,45.6245,9.5968
+Arredo Mobili Outlet,Competitor,Lombardia,BS,Montichiari,Montichiari,45.4128,10.3942
+Bredaquaranta Outlet,Competitor,Lombardia,MI,Milano,Milano,45.4642,9.1900
+Bredaquaranta Outlet,Competitor,Lombardia,MB,Lissone,Lissone,45.6128,9.2422
 Resnati Mobili Lissone,Competitor,Lombardia,MB,Lissone,Via P. Mascagni 6,45.6148,9.2485
 Crippa Fratelli Lissone,Competitor,Lombardia,MB,Lissone,Via Antonio Meucci 14,45.6172,9.2384
 Arredamenti Dassi,Competitor,Lombardia,MB,Lissone,Viale Martiri della Liberazione 101,45.6094,9.2452
@@ -192,3 +294,22 @@ Falegnameria Romano Alessio,Competitor,Lombardia,MB,Cesano Maderno,Via A. Manzon
 Mobili Porro - Porro Spazio Giovane,Competitor,Lombardia,MB,Biassono,Via dei Gelsi 10,45.6345,9.2718
 Fabbrica Camerette Spazio e Design,Competitor,Lombardia,MB,Macherio,Via Belgioioso 5,45.6378,9.2642
 Modonesi Falegnameria,Competitor,Lombardia,MI,Rho,Via Risorgimento 8/A,45.5294,9.0385
+Mobili Rota,Competitor,Lombardia,BG,Almenno San Bartolomeo,Via Aldo Moro 2,45.7482,9.5918
+L Artigiana del Mobile,Competitor,Lombardia,BG,Paladina,Via Provinciale 10,45.7248,9.6214
+MM Mobilificio Marchetti,Competitor,Lombardia,BG,Cologno al Serio,Via Crema 17,45.5842,9.7128
+Falegnameria F.lli Scalvini,Competitor,Lombardia,BS,Torbole Casaglia,Via Piave 15,45.5692,10.1284
+La Falegnameria Rampini,Competitor,Lombardia,BS,Manerbio,Via Lazio 18,45.3542,10.1382
+Errepi Interni,Competitor,Lombardia,BS,Manerbio,Via Artigianale 61,45.3618,10.1445
+Falegnameria Almici,Competitor,Lombardia,BS,Vobarno,Via Lama 32,45.6548,10.5012
+Farpes Falegnameria,Competitor,Lombardia,BS,Lumezzane,Via Industriale 59,45.6428,10.2684
+Falegnameria Fratelli Maestri,Competitor,Lombardia,BS,Castenedolo,Via dei Santi 147,45.4718,10.2945
+Falegnameria Bernasconi Stefano,Competitor,Lombardia,CO,Como,Via Spartaco 5,45.8064,9.0842
+Pronto Falegname di Annaloro Marco,Competitor,Lombardia,CO,Como,Via Teresa Ciceri 8/B,45.8124,9.0915
+Falegnameria LegnoArredi,Competitor,Lombardia,VA,Cuveglio,Via S. Martino,45.9018,8.7428
+Falegnameria Falegnami in Cantello,Competitor,Lombardia,VA,Cantello,Via Milano 12,45.8164,8.8942
+La Bottega del Legno,Competitor,Lombardia,SO,Valdidentro,Via dell Artigianato 9,46.4842,10.3245
+Mobilia Falegnameria di Gianluca Cagnoni,Competitor,Lombardia,PV,Stradella,Via Elvezio Zavatarelli 11,45.0764,9.3012
+Falegnameria Saronni,Competitor,Lombardia,CR,Pianengo,Via Giacomo Puccini 8,45.4082,9.6648
+Falegnameria Cremaschi,Competitor,Lombardia,CR,Cremosano,Via Gerrone 39,45.3942,9.6218
+Arredamenti Fratelli Lupi,Competitor,Lombardia,MN,Porto Mantovano,Via V. Bachelet 28/30,45.1864,10.7885
+Falegnameria Lodini,Competitor,Lombardia,MN,San Giorgio Bigarello,Viale Italia 12,45.1342,10.8428

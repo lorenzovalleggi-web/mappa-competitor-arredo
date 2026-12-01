@@ -4,6 +4,7 @@ from pathlib import Path
 import folium
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 from streamlit_folium import st_folium
 
 st.set_page_config(page_title="Mappa Sedi & Competitor", layout="wide")
@@ -79,25 +80,14 @@ def calcola_pressione(df_pv: pd.DataFrame, df_comp: pd.DataFrame) -> pd.DataFram
         score = min(100.0, round(n10 * 35 + max(0, n25 - n10) * 18 + max(0, n50 - n25) * 8 + max(0.0, (50 - min(dmin, 50)) / 50) * 25, 1))
         fascia = "Alta Pressione" if score >= 60 else ("Media Pressione" if score >= 30 else "Bassa Pressione")
         rows.append({
-            "PV Mondo Convenienza": f"{pv['insegna']} - {pv['citta']}",
-            "Regione": pv["regione"],
-            "Provincia": pv["provincia"],
-            "Città PV": pv["citta"],
-            "Score Pressione": score,
-            "Fascia Pressione": fascia,
-            "Competitor <= 10 km": n10,
-            "Competitor <= 25 km": n25,
-            "Competitor <= 50 km": n50,
-            "Dettaglio <= 10 km": fmt_raggio(e10),
-            "Dettaglio <= 25 km": fmt_raggio(e25),
-            "Dettaglio <= 50 km": fmt_raggio(e50),
-            "Dist. Minima (km)": round(dmin, 2),
-            "Competitor Più Vicino": cmin["insegna"],
-            "Città Competitor": cmin["citta"],
-            "pv_lat": plat,
-            "pv_lon": plon,
-            "comp_lat": float(cmin["lat"]),
-            "comp_lon": float(cmin["lon"]),
+            "PV Mondo Convenienza": f"{pv['insegna']} - {pv['citta']}", "Regione": pv["regione"],
+            "Provincia": pv["provincia"], "Città PV": pv["citta"], "Score Pressione": score,
+            "Fascia Pressione": fascia, "Competitor <= 10 km": n10, "Competitor <= 25 km": n25,
+            "Competitor <= 50 km": n50, "Dettaglio <= 10 km": fmt_raggio(e10),
+            "Dettaglio <= 25 km": fmt_raggio(e25), "Dettaglio <= 50 km": fmt_raggio(e50),
+            "Dist. Minima (km)": round(dmin, 2), "Competitor Più Vicino": cmin["insegna"],
+            "Città Competitor": cmin["citta"], "pv_lat": plat, "pv_lon": plon,
+            "comp_lat": float(cmin["lat"]), "comp_lon": float(cmin["lon"]),
         })
     return pd.DataFrame(rows).sort_values(["Score Pressione", "Dist. Minima (km)"], ascending=[False, True]).reset_index(drop=True)
 
@@ -140,9 +130,13 @@ if scartate > 0:
 st.sidebar.header("Seleziona Regione")
 reg_attiva = st.sidebar.selectbox("Regione", ["Tutte le regioni"] + sorted(r for r in df["regione"].unique() if r), key="reg_box")
 if st.sidebar.button("Mostra Tutta Italia / Reset filtri", use_container_width=True):
-    for k in ["prov_k", "tipo_k", "ins_k"]:
+    for k in ["prov_k", "tipo_k", "ins_k", "focus_brand", "scroll_to_map"]:
         st.session_state.pop(k, None)
     st.rerun()
+
+if st.session_state.get("prev_reg") != reg_attiva:
+    st.session_state["prev_reg"] = reg_attiva
+    st.session_state.pop("focus_brand", None)
 
 st.sidebar.divider()
 df1 = df if reg_attiva == "Tutte le regioni" else df[df["regione"] == reg_attiva]
@@ -198,26 +192,89 @@ else:
         s = stile_sede(r["insegna"], r["tipo"])
         gk = f"{s['gruppo']}|{s['etichetta']}|{s['hex']}"
         voci.setdefault(gk, {"etichetta": s["etichetta"], "hex": s["hex"], "gruppo": s["gruppo"], "n": 0})["n"] += 1
-    with st.expander("Legenda", expanded=True):
+
+    focus_brand = st.session_state.get("focus_brand")
+    with st.expander("Legenda (clicca su un nome per vederlo subito sulla mappa)", expanded=True):
+        if focus_brand:
+            c_f1, c_f2 = st.columns([3, 1])
+            c_f1.info(f"Filtro mappa attivo su: **{focus_brand}** (+ Nostra Rete per riferimento)")
+            if c_f2.button("Mostra tutti i marchi", use_container_width=True):
+                st.session_state.pop("focus_brand", None)
+                st.session_state["scroll_to_map"] = True
+                st.rerun()
+
         l1, l2 = st.columns(2)
         for col_box, titolo, cond in [(l1, "**Nostra Rete**", lambda g: g != "Competitor"), (l2, "**Competitor**", lambda g: g == "Competitor")]:
             with col_box:
                 st.markdown(titolo)
-                for v in voci.values():
+                for idx_v, v in enumerate(voci.values()):
                     if cond(v["gruppo"]):
-                        st.markdown(f'<span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:{v["hex"]};margin-right:6px;"></span>**{v["etichetta"]}** ({v["n"]})', unsafe_allow_html=True)
+                        attivo = focus_brand == v["etichetta"]
+                        b1, b2 = st.columns([0.1, 0.9])
+                        b1.markdown(f'<div style="width:14px;height:14px;border-radius:50%;background:{v["hex"]};margin-top:10px;"></div>', unsafe_allow_html=True)
+                        if b2.button(
+                            f"{'▶ ' if attivo else ''}{v['etichetta']} ({v['n']})",
+                            key=f"leg_btn_{idx_v}_{v['etichetta']}",
+                            use_container_width=True,
+                            type="primary" if attivo else "secondary",
+                        ):
+                            st.session_state["focus_brand"] = None if attivo else v["etichetta"]
+                            st.session_state["scroll_to_map"] = True
+                            st.rerun()
 
-    mappa = folium.Map(location=[float(df_flt["lat"].mean()), float(df_flt["lon"].mean())], zoom_start=8 if reg_attiva != "Tutte le regioni" else 6, tiles="OpenStreetMap")
-    for _, r in df_flt.iterrows():
+    st.markdown('<div id="mappa-focus"></div>', unsafe_allow_html=True)
+    if st.session_state.pop("scroll_to_map", False):
+        components.html(
+            """<script>
+            const el = window.parent.document.getElementById('mappa-focus');
+            if (el) { el.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+            </script>""",
+            height=0,
+        )
+
+    if focus_brand:
+        df_mappa = df_flt[
+            df_flt.apply(
+                lambda r: stile_sede(r["insegna"], r["tipo"])["etichetta"] == focus_brand
+                or stile_sede(r["insegna"], r["tipo"])["gruppo"] != "Competitor",
+                axis=1,
+            )
+        ]
+        df_focus_solo = df_flt[df_flt.apply(lambda r: stile_sede(r["insegna"], r["tipo"])["etichetta"] == focus_brand, axis=1)]
+    else:
+        df_mappa = df_flt
+        df_focus_solo = df_flt
+
+    mappa = folium.Map(location=[float(df_mappa["lat"].mean()), float(df_mappa["lon"].mean())], zoom_start=8 if reg_attiva != "Tutte le regioni" else 6, tiles="OpenStreetMap")
+    for _, r in df_mappa.iterrows():
         s = stile_sede(r["insegna"], r["tipo"])
-        folium.Marker([float(r["lat"]), float(r["lon"])], tooltip=f"{r['insegna']} | {r['citta']} ({r['provincia']})", popup=f"<b>{r['insegna']}</b> ({r['tipo']})<br>{r['citta']} ({r['provincia']})<br>{r['indirizzo']}", icon=folium.Icon(color=s["colore"], icon=s["icona"], prefix="fa")).add_to(mappa)
-    if mostra_linee and not df_p.empty:
+        folium.Marker(
+            [float(r["lat"]), float(r["lon"])],
+            tooltip=f"{r['insegna']} | {r['citta']} ({r['provincia']})",
+            popup=f"<b>{r['insegna']}</b> ({r['tipo']})<br>{r['citta']} ({r['provincia']})<br>{r['indirizzo']}",
+            icon=folium.Icon(color=s["colore"], icon=s["icona"], prefix="fa"),
+        ).add_to(mappa)
+
+    if mostra_linee and not df_p.empty and not focus_brand:
         for _, r in df_p.iterrows():
             vic = bool(r["Dist. Minima (km)"] <= raggio_max)
-            folium.PolyLine([[float(r["pv_lat"]), float(r["pv_lon"])], [float(r["comp_lat"]), float(r["comp_lon"])]], color="#dc2626" if vic else "#475569", weight=3 if vic else 2, opacity=0.85 if vic else 0.45, dash_array=None if vic else "5, 5", tooltip=f"{r['PV Mondo Convenienza']} <-> {r['Competitor Più Vicino']}: {r['Dist. Minima (km)']} km").add_to(mappa)
-    if reg_attiva != "Tutte le regioni" and len(df_flt) > 1:
-        mappa.fit_bounds([[float(df_flt["lat"].min()), float(df_flt["lon"].min())], [float(df_flt["lat"].max()), float(df_flt["lon"].max())]], padding=(20, 20))
-    st_folium(mappa, width=1200, height=550, key=f"map_{reg_attiva}_{len(df_flt)}_{len(df_p)}", returned_objects=[])
+            folium.PolyLine(
+                [[float(r["pv_lat"]), float(r["pv_lon"])], [float(r["comp_lat"]), float(r["comp_lon"])]],
+                color="#dc2626" if vic else "#475569",
+                weight=3 if vic else 2,
+                opacity=0.85 if vic else 0.45,
+                dash_array=None if vic else "5, 5",
+                tooltip=f"{r['PV Mondo Convenienza']} <-> {r['Competitor Più Vicino']}: {r['Dist. Minima (km)']} km",
+            ).add_to(mappa)
+
+    bounds_df = df_focus_solo if (focus_brand and not df_focus_solo.empty) else df_mappa
+    if len(bounds_df) > 1 and (reg_attiva != "Tutte le regioni" or focus_brand):
+        mappa.fit_bounds([[float(bounds_df["lat"].min()), float(bounds_df["lon"].min())], [float(bounds_df["lat"].max()), float(bounds_df["lon"].max())]], padding=(25, 25))
+    elif len(bounds_df) == 1:
+        mappa.location = [float(bounds_df.iloc[0]["lat"]), float(bounds_df.iloc[0]["lon"])]
+        mappa.zoom_start = 13
+
+    st_folium(mappa, width=1200, height=550, key=f"map_{reg_attiva}_{focus_brand}_{len(df_mappa)}", returned_objects=[])
 
 st.subheader("Indice di Pressione Competitiva")
 if df_p.empty:

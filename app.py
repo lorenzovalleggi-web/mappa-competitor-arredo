@@ -79,11 +79,153 @@ def calcola_pressione(df_pv: pd.DataFrame, df_comp: pd.DataFrame) -> pd.DataFram
         score = min(100.0, round(n10 * 35 + max(0, n25 - n10) * 18 + max(0, n50 - n25) * 8 + max(0.0, (50 - min(dmin, 50)) / 50) * 25, 1))
         fascia = "Alta Pressione" if score >= 60 else ("Media Pressione" if score >= 30 else "Bassa Pressione")
         rows.append({
-            "PV Mondo Convenienza": f"{pv['insegna']} - {pv['citta']}", "Regione": pv["regione"],
-            "Provincia": pv["provincia"], "Città PV": pv["citta"], "Score Pressione": score,
-            "Fascia Pressione": fascia, "Competitor <= 10 km": n10, "Competitor <= 25 km": n25,
-            "Competitor <= 50 km": n50, "Dettaglio <= 10 km": fmt_raggio(e10),
-            "Dettaglio <= 25 km": fmt_raggio(e25), "Dettaglio <= 50 km": fmt_raggio(e50),
-            "Dist. Minima (km)": round(dmin, 2), "Competitor Più Vicino": cmin["insegna"],
-            "Città Competitor": cmin["citta"], "pv_lat": plat, "pv_lon": plon,
-            "comp_lat": float(cmin["lat"]), "comp_lon":
+            "PV Mondo Convenienza": f"{pv['insegna']} - {pv['citta']}",
+            "Regione": pv["regione"],
+            "Provincia": pv["provincia"],
+            "Città PV": pv["citta"],
+            "Score Pressione": score,
+            "Fascia Pressione": fascia,
+            "Competitor <= 10 km": n10,
+            "Competitor <= 25 km": n25,
+            "Competitor <= 50 km": n50,
+            "Dettaglio <= 10 km": fmt_raggio(e10),
+            "Dettaglio <= 25 km": fmt_raggio(e25),
+            "Dettaglio <= 50 km": fmt_raggio(e50),
+            "Dist. Minima (km)": round(dmin, 2),
+            "Competitor Più Vicino": cmin["insegna"],
+            "Città Competitor": cmin["citta"],
+            "pv_lat": plat,
+            "pv_lon": plon,
+            "comp_lat": float(cmin["lat"]),
+            "comp_lon": float(cmin["lon"]),
+        })
+    return pd.DataFrame(rows).sort_values(["Score Pressione", "Dist. Minima (km)"], ascending=[False, True]).reset_index(drop=True)
+
+
+def filtro_ms(label: str, opts: list, key: str) -> list:
+    if not opts:
+        return []
+    st.session_state[key] = [x for x in st.session_state.get(key, opts) if x in opts] or list(opts)
+    return st.multiselect(label, options=opts, key=key)
+
+
+@st.cache_data
+def load_csv(p_str: str, h: str) -> tuple:
+    p = Path(p_str)
+    if not p.exists():
+        return pd.DataFrame(columns=COLONNE), 0
+    raw = pd.read_csv(p, header=None, names=COLONNE, usecols=range(8), on_bad_lines="skip")
+    if not raw.empty and str(raw.iloc[0]["insegna"]).strip().lower() == "insegna":
+        raw = raw.iloc[1:].reset_index(drop=True)
+    tot = len(raw)
+    for col in ["insegna", "tipo", "regione", "citta", "indirizzo"]:
+        raw[col] = raw[col].fillna("").astype(str).str.strip()
+    raw["regione"] = raw["regione"].str.title()
+    raw["provincia"] = raw["provincia"].fillna("").astype(str).str.strip().str.upper()
+    raw["lat"] = pd.to_numeric(raw["lat"].astype(str).str.replace(",", ".", regex=False), errors="coerce")
+    raw["lon"] = pd.to_numeric(raw["lon"].astype(str).str.replace(",", ".", regex=False), errors="coerce")
+    ok = raw.dropna(subset=["lat", "lon"]).reset_index(drop=True)
+    return ok, tot - len(ok)
+
+
+h_val = hashlib.md5(CSV_PATH.read_bytes()).hexdigest() if CSV_PATH.exists() else "missing"
+df, scartate = load_csv(str(CSV_PATH), h_val)
+st.title("Mappa Sedi & Pressione Competitiva")
+if df.empty:
+    st.error("Nessun dato valido in punti_vendita.csv.")
+    st.stop()
+if scartate > 0:
+    st.warning(f"Attenzione: {scartate} righe del CSV ignorate per coordinate non valide.")
+
+st.sidebar.header("Seleziona Regione")
+reg_attiva = st.sidebar.selectbox("Regione", ["Tutte le regioni"] + sorted(r for r in df["regione"].unique() if r), key="reg_box")
+if st.sidebar.button("Mostra Tutta Italia / Reset filtri", use_container_width=True):
+    for k in ["prov_k", "tipo_k", "ins_k"]:
+        st.session_state.pop(k, None)
+    st.rerun()
+
+st.sidebar.divider()
+df1 = df if reg_attiva == "Tutte le regioni" else df[df["regione"] == reg_attiva]
+df2 = df1[df1["provincia"].isin(filtro_ms("Provincia", sorted(p for p in df1["provincia"].unique() if p), "prov_k"))]
+df3 = df2[df2["tipo"].isin(filtro_ms("Tipo sede", sorted(t for t in df2["tipo"].unique() if t), "tipo_k"))]
+df_flt = df3[df3["insegna"].isin(filtro_ms("Insegna", sorted(i for i in df3["insegna"].unique() if i), "ins_k"))]
+
+st.sidebar.divider()
+fasce_sel = st.sidebar.multiselect("Fascia Pressione PV", ["Alta Pressione", "Media Pressione", "Bassa Pressione"], default=["Alta Pressione", "Media Pressione", "Bassa Pressione"])
+with st.sidebar.expander("Opzioni linee & confronto", expanded=False):
+    raggio_max = st.slider("Raggio soglia linee (km)", 5, 200, 50, 5)
+    mostra_linee = st.checkbox("Mostra linee PV -> 1° Competitor", value=True)
+    confronto_naz = st.checkbox("Confronta con tutti i competitor del CSV", value=(reg_attiva == "Tutte le regioni"))
+
+st.caption(f"Area attiva: **{reg_attiva}** | Sedi valide caricate: **{len(df)}**")
+k1, k2, k3, k4 = st.columns(4)
+k1.metric("Sedi visibili", len(df_flt))
+k2.metric("Punti Vendita", int(df_flt["tipo"].str.lower().str.contains("punto vendita").sum()))
+k3.metric("Magazzini", int(df_flt["tipo"].str.lower().str.contains("magazzino").sum()))
+k4.metric("Competitor", int(df_flt["tipo"].str.lower().str.contains("competitor").sum()))
+
+df_comp_area = df_flt[df_flt["tipo"].str.lower().str.contains("competitor")]
+st.subheader(f"Dettaglio Competitor — {reg_attiva}")
+if df_comp_area.empty:
+    st.info("Nessun competitor nel perimetro selezionato.")
+else:
+    riep = df_comp_area.groupby("insegna", as_index=False).agg(Sedi=("citta", "count"), Province=("provincia", lambda s: ", ".join(sorted(set(p for p in s if p)))), Città=("citta", lambda s: ", ".join(sorted(set(c for c in s if c))))).sort_values(["Sedi", "insegna"], ascending=[False, True])
+    st.dataframe(riep, use_container_width=True, hide_index=True)
+    with st.expander(f"Elenco sedi competitor ({len(df_comp_area)})", expanded=False):
+        st.dataframe(df_comp_area[["insegna", "provincia", "citta", "indirizzo"]].sort_values(["insegna", "provincia", "citta"]), use_container_width=True, hide_index=True)
+
+df_pv = df_flt[df_flt["insegna"].str.lower().str.contains("mondo convenienza") & df_flt["tipo"].str.lower().str.contains("punto vendita")]
+df_p_all = calcola_pressione(df_pv, df[df["tipo"].str.lower().str.contains("competitor")] if confronto_naz else df_comp_area)
+df_p = df_p_all[df_p_all["Fascia Pressione"].isin(fasce_sel)].reset_index(drop=True) if not df_p_all.empty else df_p_all
+
+if not df_p_all.empty:
+    critici = df_p_all[df_p_all["Fascia Pressione"] == "Alta Pressione"]
+    st.subheader("Focus PV Critici in Alta Pressione")
+    if critici.empty:
+        st.info("Nessun PV in Alta Pressione nel perimetro selezionato.")
+    else:
+        for _, cr in critici.iterrows():
+            st.error(f"**{cr['PV Mondo Convenienza']}** ({cr['Provincia']}) — Score **{cr['Score Pressione']} / 100** | 1°: **{cr['Competitor Più Vicino']}** a **{cr['Dist. Minima (km)']} km** ({cr['Città Competitor']})")
+            with st.expander(f"Competitor entro 10, 25 e 50 km — {cr['Città PV']}"):
+                st.markdown(f"- **Entro 10 km ({cr['Competitor <= 10 km']}):** {cr['Dettaglio <= 10 km']}\n- **Entro 25 km ({cr['Competitor <= 25 km']}):** {cr['Dettaglio <= 25 km']}\n- **Entro 50 km ({cr['Competitor <= 50 km']}):** {cr['Dettaglio <= 50 km']}")
+
+st.subheader(f"Mappa — {reg_attiva}")
+if df_flt.empty:
+    st.warning("Nessuna sede corrisponde ai filtri selezionati.")
+else:
+    voci = {}
+    for _, r in df_flt.iterrows():
+        s = stile_sede(r["insegna"], r["tipo"])
+        gk = f"{s['gruppo']}|{s['etichetta']}|{s['hex']}"
+        voci.setdefault(gk, {"etichetta": s["etichetta"], "hex": s["hex"], "gruppo": s["gruppo"], "n": 0})["n"] += 1
+    with st.expander("Legenda", expanded=True):
+        l1, l2 = st.columns(2)
+        for col_box, titolo, cond in [(l1, "**Nostra Rete**", lambda g: g != "Competitor"), (l2, "**Competitor**", lambda g: g == "Competitor")]:
+            with col_box:
+                st.markdown(titolo)
+                for v in voci.values():
+                    if cond(v["gruppo"]):
+                        st.markdown(f'<span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:{v["hex"]};margin-right:6px;"></span>**{v["etichetta"]}** ({v["n"]})', unsafe_allow_html=True)
+
+    mappa = folium.Map(location=[float(df_flt["lat"].mean()), float(df_flt["lon"].mean())], zoom_start=8 if reg_attiva != "Tutte le regioni" else 6, tiles="OpenStreetMap")
+    for _, r in df_flt.iterrows():
+        s = stile_sede(r["insegna"], r["tipo"])
+        folium.Marker([float(r["lat"]), float(r["lon"])], tooltip=f"{r['insegna']} | {r['citta']} ({r['provincia']})", popup=f"<b>{r['insegna']}</b> ({r['tipo']})<br>{r['citta']} ({r['provincia']})<br>{r['indirizzo']}", icon=folium.Icon(color=s["colore"], icon=s["icona"], prefix="fa")).add_to(mappa)
+    if mostra_linee and not df_p.empty:
+        for _, r in df_p.iterrows():
+            vic = bool(r["Dist. Minima (km)"] <= raggio_max)
+            folium.PolyLine([[float(r["pv_lat"]), float(r["pv_lon"])], [float(r["comp_lat"]), float(r["comp_lon"])]], color="#dc2626" if vic else "#475569", weight=3 if vic else 2, opacity=0.85 if vic else 0.45, dash_array=None if vic else "5, 5", tooltip=f"{r['PV Mondo Convenienza']} <-> {r['Competitor Più Vicino']}: {r['Dist. Minima (km)']} km").add_to(mappa)
+    if reg_attiva != "Tutte le regioni" and len(df_flt) > 1:
+        mappa.fit_bounds([[float(df_flt["lat"].min()), float(df_flt["lon"].min())], [float(df_flt["lat"].max()), float(df_flt["lon"].max())]], padding=(20, 20))
+    st_folium(mappa, width=1200, height=550, key=f"map_{reg_attiva}_{len(df_flt)}_{len(df_p)}", returned_objects=[])
+
+st.subheader("Indice di Pressione Competitiva")
+if df_p.empty:
+    st.info("Nessun Punto Vendita corrisponde ai filtri selezionati.")
+else:
+    tab = df_p.drop(columns=["pv_lat", "pv_lon", "comp_lat", "comp_lon"])
+    st.dataframe(tab, use_container_width=True, hide_index=True)
+    st.download_button("Scarica CSV Pressione Competitiva", data=tab.to_csv(index=False).encode("utf-8"), file_name="pressione_competitiva_mc.csv", mime="text/csv")
+
+with st.expander("Tabella dati filtrati"):
+    st.dataframe(df_flt, use_container_width=True, hide_index=True)

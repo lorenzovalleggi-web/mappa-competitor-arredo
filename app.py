@@ -307,4 +307,13 @@ reg_attiva = st.session_state["reg_attiva_state"]
 
 if st.sidebar.button("Reset tutti i filtri", use_container_width=True):
     for k in ["prov_k", "tipo_k", "ins_k", "focus_brand", "scroll_to_map"]:
-        st.session_state.pop(k, None
+      def _seleziona_regione(nuova_reg: str):
+    st.session_state["reg_attiva_state"] = nuova_reg
+    for k in ["prov_k", "tipo_k", "ins_k", "focus_brand"]:
+        st.session_state.pop(k, None)
+
+
+def _sync_reg_from_box():
+    st.session_state["reg_attiva_state"] = st.session_state["reg_box"]
+    for k in ["prov_k", "tipo_k", "ins_k", "focus_brand"]:
+        st.session_state.pop(k, None)

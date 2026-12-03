@@ -117,7 +117,6 @@ Mobili Lanza,Competitor,Piemonte,BI,Biella,Biella,45.5628,8.0585
 F.lli Miglietti,Competitor,Piemonte,BI,Biella,Via Ivrea 55,45.5542,8.0445
 Nuova Bricchi Casa,Competitor,Piemonte,VB,Omegna,Omegna,45.8785,8.4045
 Nuova Bricchi Casa,Competitor,Piemonte,VB,Crusinallo,Crusinallo,45.8942,8.4145
-insegna,tipo,regione,provincia,citta,indirizzo,lat,lon
 Mondo Convenienza,Nostro Punto Vendita,Emilia-Romagna,BO,Bologna,Via Stalingrado 84,44.5136,11.3584
 Mondo Convenienza,Nostro Punto Vendita,Emilia-Romagna,MO,Modena,Strada Sant'Anna 520,44.6218,10.8924
 Mondo Convenienza,Nostro Punto Vendita,Emilia-Romagna,RN,Rimini,Via Nuova Circonvallazione 76,44.0542,12.5681
@@ -163,7 +162,7 @@ Mondo Convenienza,Nostro Punto Vendita,Lazio,RM,Roma,Via Casilina 1117,41.8645,1
 Mondo Convenienza,Nostro Punto Vendita,Lazio,VT,Viterbo,Via Cassia Nord km 82.500 Parco Commerciale Citta dei Papi,42.4465,12.0942
 Mondo Convenienza,Magazzino,Lazio,VT,Viterbo,S.S. Cassia Sud km 73.500,42.3785,12.1124
 Mondo Convenienza,Nostro Punto Vendita,Lazio,RM,Guidonia Montecelio,Via Tiburtina km 20.300 Centro Commerciale Tiburtino,41.9765,12.7085
-Mondo Convenienza,Liguria,Nostro Punto Vendita,GE,Genova,Via alla Fiumara 15/16,44.4112,8.8854
+Mondo Convenienza,Nostro Punto Vendita,Liguria,GE,Genova,Via alla Fiumara 15/16,44.4112,8.8854
 Mondo Convenienza,Magazzino,Liguria,GE,Genova,Via Multedo di Pegli 2 G,44.4265,8.8284
 Mondo Convenienza,Nostro Punto Vendita,Liguria,SV,Savona,Via Stalingrado 94 Centro Polifunzionale Le Officine,44.2942,8.4648
 Mondo Convenienza,Nostro Punto Vendita,Lombardia,BG,Curno,Via Bergamo 5,45.6894,9.6128
@@ -189,7 +188,6 @@ Mondo Convenienza,Nostro Punto Vendita,Piemonte,AL,Serravalle Scrivia,Via Novi 3
 Mondo Convenienza,Nostro Punto Vendita,Piemonte,TO,Collegno,Corso Francia 285,45.0842,7.5785
 Mondo Convenienza,Nostro Punto Vendita,Puglia,BA,Casamassima,Via Noicattaro 2 Parco Commerciale Casamassima Power Center,40.9462,16.9245
 Mondo Convenienza,Magazzino,Puglia,BA,Modugno,Via dei Gerani 15,41.0842,16.7824
-insegna,tipo,regione,provincia,citta,indirizzo,lat,lon
 IKEA,Competitor,Lombardia,MI,Carugate,Via dell Artigianato 7,45.5458,9.3315
 IKEA,Competitor,Lombardia,MI,Corsico,Via Marchesi 4,45.4304,9.0928
 IKEA,Competitor,Lombardia,MI,San Giuliano Milanese,Via Po 3,45.3982,9.2615
@@ -261,8 +259,7 @@ ArredissimA,Competitor,Lombardia,BS,Brescia,Via Oberdan 29,45.5542,10.2185
 ArredissimA,Competitor,Lombardia,CO,Como,Via Pasquale Paoli 53,45.7912,9.0715
 ArredissimA,Competitor,Lombardia,LO,Pieve Fissiraga,Via Leonardo da Vinci 17,45.2848,9.4132
 ArredissimA,Competitor,Lombardia,PV,San Martino Siccomario,Via Turati 20,45.1668,9.1332
-Febal Casa,Competitor,Lombardia,MI,Milano,Via Fatebenefratelli 18 Brera,45.4738,9.1
-insegna,tipo,regione,provincia,citta,indirizzo,lat,lon
+Febal Casa,Competitor,Lombardia,MI,Milano,Via Fatebenefratelli 18 Brera,45.4738,9.1904
 IKEA,Competitor,Veneto,PD,Padova,Via Sergio Fraccalanza 1,45.3885,11.9182
 IKEA,Competitor,Veneto,VI,Vicenza,Strada Padana verso Padova 60 CC Palladio Plan and Order Point,45.5364,11.5842
 IKEA,Competitor,Veneto,TV,Silea,Via Eroi di Podrute 3/5/7 CC Emisfero Plan and Order Point,45.6542,12.2885
@@ -313,7 +310,7 @@ Poltronesofa,Competitor,Veneto,TV,Treviso,Via Noalese 72,45.6542,12.2242
 Poltronesofa,Competitor,Veneto,TV,San Fior,Via Villa Liccer,45.8425,12.3465
 Poltronesofa,Competitor,Veneto,VR,Verona,Viale delle Nazioni 2/B,45.3842,10.9742
 Poltronesofa,Competitor,Veneto,VI,Torri di Quartesolo,Via Brescia 33,45.5145,11.6118
-Poltronesofa,Competitor,Veneto,VI,Bassano del Grappa,Via Capitelvecchio 26,45.7642,11.7
+Poltronesofa,Competitor,Veneto,VI,Bassano del Grappa,Via Capitelvecchio 26,45.7642,11.7342
 Carraro Mobili,Competitor,Veneto,PD,Limena,Via Roma 90,45.4685,11.8412
 Fonte del Mobile di Massagrande,Competitor,Veneto,PD,Montagnana,Via Circonvallazione 207,45.2315,11.4685
 Carretta Arredamenti,Competitor,Veneto,TV,Quinto di Treviso,Via dell Industria 24/A,45.6442,12.1685
@@ -337,40 +334,4 @@ Mondo Convenienza,Magazzino,Toscana,FI,Campi Bisenzio,Via della Gattinella,43.82
 Mondo Convenienza,Nostro Punto Vendita,Umbria,PG,Corciano,Via Palmiro Togliatti 48 Localita Taverne di Corciano,43.1128,12.3185
 Mondo Convenienza,Magazzino,Umbria,PG,Magione,Via Santa Giuliana,43.1442,12.2145
 Mondo Convenienza,Nostro Punto Vendita,Veneto,VR,Affi,Localita Canove 1 Centro Commerciale Grand Affi Shopping Center,45.5542,10.7785
-Mondo Convenienza,Nostro Punto Vendita,Veneto,VE,Mestre,Via Don Luigi Peron,45.5124,12.2185
-Mondo Convenienza,Magazzino,Veneto,VE,Quarto d Altino,Via Giovanni Pascoli 27,45.5768,12.3742
-Mondo Convenienza,Nostro Punto Vendita,Veneto,VR,San Martino Buon Albergo,Via del Lavoro 21/a,45.4245,11.1128
-Mondo Convenienza,Magazzino,Veneto,VR,Belfiore,Via Castelletto 9,45.3624,11.2045
-Mondo Convenienza,Nostro Punto Vendita,Abruzzo,PE,Citta Sant Angelo,Viale Leonardo Petruzzi 91,42.6685,14.1245
-Mondo Convenienza,Magazzino,Abruzzo,PE,Citta Sant Angelo,Viale Leonardo Petruzzi 91,42.6685,14.1245
-Mondo Convenienza,Nostro Punto Vendita,Trentino-Alto Adige,TN,Trento,Via Giovanni Battista Trener 16 Centro Commerciale Bren Center,46.1125,11.1184
-Negri Arredamento,Competitor,Emilia-Romagna,PC,Cadeo,"Via Emilia, 2/4",,
-Anselmi Arredamenti,Competitor,Emilia-Romagna,PC,Ponte dell'Olio,,,
-Arredamenti Gallani,Competitor,Emilia-Romagna,PR,Parma,,,
-Faraboli Arredamenti,Competitor,Emilia-Romagna,PR,Parma,,,
-Bini & Attolini,Competitor,Emilia-Romagna,PR,Parma,"Viale Fratti, 36",,
-Gualtieri Centro Mobili,Competitor,Emilia-Romagna,RE,Reggio Emilia,,,
-Store Giessegi,Competitor,Emilia-Romagna,RE,Reggio Emilia,"Via Fratelli Cervi, 36",,
-Store Giessegi,Competitor,Emilia-Romagna,MO,Modena,"Via Emilia Est, 746",,
-Dallari Arredamenti,Competitor,Emilia-Romagna,MO,Carpi,"Via Tre Ponti, 20/b",,
-Arredo Mobili Outlet,Competitor,Emilia-Romagna,MO,Carpi,"Via Lama di Quartirolo, 25",,
-Store Giessegi,Competitor,Emilia-Romagna,BO,Bologna,"Viale Sandro Pertini, 7",,
-Store Giessegi,Competitor,Emilia-Romagna,BO,Calderara di Reno,"Via dell'Industria, 13",,
-Store Giessegi,Competitor,Emilia-Romagna,BO,Castel Guelfo,"Via del Commercio, 1b",,
-Baldazzi Idea Casa,Competitor,Emilia-Romagna,BO,Osteria Grande,"Via Stradelli Guelfi, 6489",,
-Arredamenti Accorsi,Competitor,Emilia-Romagna,BO,San Pietro in Casale,,,
-Mobili Bellini,Competitor,Emilia-Romagna,FE,Vigarano Mainarda,,,
-Abita Design,Competitor,Emilia-Romagna,FE,Ferrara,,,
-Store Giessegi,Competitor,Emilia-Romagna,RA,Ravenna,"Via Faentina, 166",,
-Arredamenti Casalboni,Competitor,Emilia-Romagna,RA,Bagnacavallo,,,
-La Viola Mobili,Competitor,Emilia-Romagna,RA,Sant'Agata sul Santerno,"Via San Vitale, 1/A",,
-Mobilificio Mariotti,Competitor,Emilia-Romagna,FC,Cesena,,,
-Zamagna,Competitor,Emilia-Romagna,FC,Cesena,"Via Cervese, 5100",,
-Gardini per Arredare,Competitor,Emilia-Romagna,FC,Gatteo,,,
-Store Giessegi,Competitor,Emilia-Romagna,RN,Rimini,"Via Macanno, 55",,
-insegna,tipo,regione,provincia,citta,indirizzo,lat,lon
-IKEA,Competitor,Emilia-Romagna,BO,Casalecchio di Reno,"Via John Lennon, 6",44.4872952,11.2521145
-IKEA,Competitor,Emilia-Romagna,RN,Rimini,"Via Tolemaide, 140",44.0789140,12.4753420
-poltronesofà,Competitor,Emilia-Romagna,RE,Reggio Emilia,"Via Fratelli Cervi, 75/5",,
-poltronesofà,Competitor,Emilia-Romagna,MO,Modena,"Via Emilia Est, 844",,
-Scavolini Store,Competitor,Emilia-Romagna,BO,Bologna,"Via Amedeo Parmeggiani, 2/F",,
+Mondo Convenienza,Nostro Punto Vendita,Veneto,VE,Mestre,Via Don Luigi Peron,45.5124,12.2

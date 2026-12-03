@@ -97,6 +97,8 @@ def calcola_pressione(df_pv: pd.DataFrame, df_comp: pd.DataFrame, df_mag: pd.Dat
        def calcola_pressione(df_pv: pd.DataFrame, df_comp: pd.DataFrame, df_mag: pd.DataFrame) -> pd.DataFrame:
     if df_pv.empty or df_comp.empty:
         return pd.DataFrame()
+    if df_pv.empty or df_comp.empty:
+        return pd.DataFrame()
     rows = []
     for _, pv in df_pv.iterrows():
         plat, plon = float(pv["lat"]), float(pv["lon"])

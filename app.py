@@ -1,3 +1,74 @@
+import time
+import requests
+
+def geocodifica_csv_in_app(csv_path: Path) -> tuple[int, int]:
+    raw = pd.read_csv(
+        csv_path,
+        sep=",",
+        header=None,
+        names=COLONNE,
+        usecols=COLONNE,
+        engine="python",
+        on_bad_lines="skip",
+        encoding="utf-8",
+        encoding_errors="replace",
+    )
+    has_header = not raw.empty and str(raw.iloc[0]["insegna"]).strip().lower() == "insegna"
+    if has_header:
+        raw = raw.iloc[1:].reset_index(drop=True)
+
+    for col in ["insegna", "tipo", "regione", "provincia", "citta", "indirizzo"]:
+        raw[col] = raw[col].fillna("").astype(str).str.strip()
+
+    lat_num = pd.to_numeric(raw["lat"].astype(str).str.replace(",", ".", regex=False), errors="coerce")
+    lon_num = pd.to_numeric(raw["lon"].astype(str).str.replace(",", ".", regex=False), errors="coerce")
+
+    headers = {"User-Agent": "MappaCompetitorArredo/1.3 (geocoding-streamlit)"}
+    cache = {}
+    trovate = 0
+    fallite = 0
+
+    for idx, row in raw.iterrows():
+        if pd.notna(lat_num.iloc[idx]) and pd.notna(lon_num.iloc[idx]):
+            continue
+
+        chiave = (row["indirizzo"].lower(), row["citta"].lower(), row["provincia"].upper())
+        if chiave not in cache:
+            lat, lon = None, None
+            queries = []
+            if row["indirizzo"]:
+                queries.append(f"{row['indirizzo']}, {row['citta']}, {row['provincia']}, Italia")
+            if row["citta"]:
+                queries.append(f"{row['citta']}, {row['provincia']}, {row['regione']}, Italia")
+
+            for q in queries:
+                try:
+                    r = requests.get(
+                        "https://nominatim.openstreetmap.org/search",
+                        params={"q": q, "format": "json", "limit": 1, "countrycodes": "it"},
+                        headers=headers,
+                        timeout=12,
+                    )
+                    r.raise_for_status()
+                    data = r.json()
+                    time.sleep(1.1)
+                    if data:
+                        lat, lon = float(data[0]["lat"]), float(data[0]["lon"])
+                        break
+                except Exception:
+                    time.sleep(1.1)
+            cache[chiave] = (lat, lon)
+
+        lat, lon = cache[chiave]
+        if lat is not None and lon is not None:
+            raw.at[idx, "lat"] = round(lat, 6)
+            raw.at[idx, "lon"] = round(lon, 6)
+            trovate += 1
+        else:
+            fallite += 1
+
+    raw[COLONNE].to_csv(csv_path, index=False)
+    return trovate, fallite
 import hashlib
 import math
 from pathlib import Path

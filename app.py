@@ -455,7 +455,8 @@ with st.expander("Executive Summary & Insight Strategici per la Sede", expanded=
         if df_p_all.empty:
             st.info("Nessun Punto Vendita Mondo Convenienza nel filtro attivo.")
         else:
-            cols_exec = [
+           cols_exec = [
                 "PV Mondo Convenienza", "Regione", "Provincia", "Score Pressione",
                 "Competitor <= 10 km", "Competitor <= 25 km", "Competitor Più Vicino",
-                "Dist. Minima (km)", "Magazz
+                "Dist. Minima (km)", "Magazzino MC Più Vicino", "Dist. Magazzino (km)",
+            ]

@@ -348,6 +348,8 @@ def analizza_vuoto_regione(
         else:
             cop_mag = 0.0
         score = round(cop_pv * 0.65 + cop_mag * 0.35, 1)
-        prov_rows.append({
+       prov_rows.append({
             "Provincia": prov,
-            "Copertura (
+            "Copertura (0-100)": score,
+            "PV MC in Prov.": n_p,
+            "Competitor": n_c,

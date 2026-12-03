@@ -513,4 +513,4 @@ with st.expander("Selettore rapido per singola regione", expanded=True):
                 _seleziona_regione(r_nome)
                 st.rerun()
 
-st.sidebar.header("Navigazione
+st.sidebar.header("Navigazione")

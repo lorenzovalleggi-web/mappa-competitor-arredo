@@ -265,7 +265,6 @@ def _sync_reg_from_box():
         st.session_state.pop(k, None)
 
 
-# --- PULSANTI PER SINGOLA REGIONE ---
 with st.expander("Selettore rapido per singola regione (clicca per analizzare il vuoto locale)", expanded=True):
     col_all, col_info = st.columns([1.4, 3.6])
     if col_all.button(
@@ -308,35 +307,4 @@ reg_attiva = st.session_state["reg_attiva_state"]
 
 if st.sidebar.button("Reset tutti i filtri", use_container_width=True):
     for k in ["prov_k", "tipo_k", "ins_k", "focus_brand", "scroll_to_map"]:
-        st.session_state.pop(k, None)
-    st.session_state["reg_attiva_state"] = "Tutte le regioni"
-    st.rerun()
-
-df1 = df if reg_attiva == "Tutte le regioni" else df[df["regione"] == reg_attiva]
-
-with st.sidebar.expander("Filtri avanzati (vuoto = mostra tutto)", expanded=False):
-    prov_opts = sorted(p for p in df1["provincia"].unique() if p)
-    prov_sel = st.multiselect("Provincia", prov_opts, key="prov_k", placeholder="Tutte le province")
-    df2 = df1[df1["provincia"].isin(prov_sel)] if prov_sel else df1
-
-    tipo_opts = sorted(t for t in df2["tipo"].unique() if t)
-    tipo_sel = st.multiselect("Tipo sede", tipo_opts, key="tipo_k", placeholder="Tutti i tipi")
-    df3 = df2[df2["tipo"].isin(tipo_sel)] if tipo_sel else df2
-
-    ins_opts = sorted(i for i in df3["insegna"].unique() if i)
-    ins_sel = st.multiselect("Insegna", ins_opts, key="ins_k", placeholder="Tutte le insegne")
-    df_flt = df3[df3["insegna"].isin(ins_sel)] if ins_sel else df3
-
-with st.sidebar.expander("Opzioni Pressione, Spazi Bianchi & Linee", expanded=False):
-    fasce_sel = st.multiselect("Fascia Pressione PV", ["Alta Pressione", "Media Pressione", "Bassa Pressione"], default=["Alta Pressione", "Media Pressione", "Bassa Pressione"])
-    soglia_ws = st.slider("Soglia Spazio Bianco (distanza min da PV MC in km)", 15, 100, 30, 5)
-    raggio_max = st.slider("Raggio soglia linee (km)", 5, 200, 50, 5)
-    mostra_linee = st.checkbox("Mostra linee PV -> 1° Competitor", value=True)
-    confronto_naz = st.checkbox("Confronta con tutti i competitor del CSV", value=(reg_attiva == "Tutte le regioni"))
-
-filtri_attivi = []
-if prov_sel:
-    filtri_attivi.append(f"Prov: {', '.join(prov_sel)}")
-if tipo_sel:
-    filtri_attivi.append(f"Tipo: {', '.join(tipo_sel)}")
-if
+        st.session_state.pop(k, None

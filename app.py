@@ -83,4 +83,6 @@ def calcola_pressione(df_pv: pd.DataFrame, df_comp: pd.DataFrame, df_mag: pd.Dat
     for _, pv in df_pv.iterrows():
         plat, plon = float(pv["lat"]), float(pv["lon"])
         dists = sorted(
-            ((haversine_km(plat, plon,
+            ((haversine_km(plat, plon, float(c["lat"]), float(c["lon"])), c) for _, c in df_comp.iterrows()),
+            key=lambda x: x[0],
+        )

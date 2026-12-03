@@ -220,4 +220,14 @@ def analizza_vuoto_regione(
             "Dist. PV MC (km)": round(dp, 1) if dp is not None else None,
             "PV MC Rif.": f"{pv_p['citta']} ({pv_p['provincia']})" if pv_p is not None else "N/D",
             "Dist. Magazzino (km)": round(dm, 1) if dm is not None else None,
-            "Magazzino Rif.": f"{mag_p['
+           prov_rows.append({
+            "Provincia": prov,
+            "Copertura (0-100)": score,
+            "PV MC in Prov.": n_p,
+            "Competitor": n_c,
+            "Dist. PV MC (km)": round(dp, 1) if dp is not None else None,
+            "PV MC Rif.": f"{pv_p['citta']} ({pv_p['provincia']})" if pv_p is not None else "N/D",
+            "Dist. Magazzino (km)": round(dm, 1) if dm is not None else None,
+            "Magazzino Rif.": f"{mag_p['citta']} ({mag_p['provincia']})" if mag_p is not None else "N/D",
+            "Fuori Soglia PV": bool(dp is not None and dp >= soglia_km),
+        })'

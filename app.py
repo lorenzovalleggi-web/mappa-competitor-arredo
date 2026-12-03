@@ -77,3 +77,6 @@ def fmt_raggio(items: list) -> str:
     return "Nessuno" if not items else ", ".join(f"{c['insegna']} ({c['citta']} {d:.1f} km)" for d, c in items)
 
 def calcola_pressione(df_pv: pd.DataFrame, df_comp: pd.DataFrame, df_mag: pd.DataFrame) -> pd.DataFrame:
+    if df_pv.empty or df_comp.empty:
+        return pd.DataFrame()
+    rows = []

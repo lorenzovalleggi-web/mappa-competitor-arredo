@@ -66,17 +66,37 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 def piu_vicino(lat: float, lon: float, df_target: pd.DataFrame) -> tuple:
     if df_target.empty:
         return None, None
-    migliore = min(
+    return min(
         ((haversine_km(lat, lon, float(r["lat"]), float(r["lon"])), r) for _, r in df_target.iterrows()),
         key=lambda x: x[0],
     )
-    return migliore
 
 
 def fmt_raggio(items: list) -> str:
     return "Nessuno" if not items else ", ".join(f"{c['insegna']} ({c['citta']} {d:.1f} km)" for d, c in items)
 
+
 def calcola_pressione(df_pv: pd.DataFrame, df_comp: pd.DataFrame, df_mag: pd.DataFrame) -> pd.DataFrame:
     if df_pv.empty or df_comp.empty:
         return pd.DataFrame()
     rows = []
+    for _, pv in df_pv.iterrows():
+        plat, plon = float(pv["lat"]), float(pv["lon"])
+        dists = sorted(
+            ((haversine_km(plat, plon, float(c["lat"]), float(c["lon"])), c) for _, c in df_comp.iterrows()),
+            key=lambda x: x[0],
+        )
+        dmin, cmin = dists[0]
+        dmag, cmag = piu_vicino(plat, plon, df_mag)
+        e10 = [x for x in dists if x[0] <= 10]
+        e25 = [x for x in dists if x[0] <= 25]
+        e50 = [x for x in dists if x[0] <= 50]
+        n10, n25, n50 = len(e10), len(e25), len(e50)
+        score = min(100.0, round(n10 * 35 + max(0, n25 - n10) * 18 + max(0, n50 - n25) * 8 + max(0.0, (50 - min(dmin, 50)) / 50) * 25, 1))
+        fascia = "Alta Pressione" if score >= 60 else ("Media Pressione" if score >= 30 else "Bassa Pressione")
+        rows.append({
+            "PV Mondo Convenienza": f"{pv['insegna']} - {pv['citta']}",
+            "Regione": pv["regione"],
+            "Provincia": pv["provincia"],
+            "Città PV": pv["citta"],
+            "Score Pressione": score

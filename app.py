@@ -557,7 +557,14 @@ def load_csv(p_str: str, h: str) -> tuple[pd.DataFrame, int, dict]:
         & ~((raw["lat"] == 0.0) & (raw["lon"] == 0.0))
     )
 
-  er_all = raw[raw["regione"] == "Emilia-Romagna"]
-  er_all = raw[raw["regione"] == "Emilia-Romagna"]
+    er_all = raw[raw["regione"] == "Emilia-Romagna"]
     er_validi = int(valid_mask.loc[er_all.index].sum())
     er_mancanti = int(len(er_all) - er_validi)
+
+    ok = raw[valid_mask].reset_index(drop=True)
+    diag_er = {
+        "totale": int(len(er_all)),
+        "validi": er_validi,
+        "mancanti": er_mancanti,
+    }
+    return ok, tot - len(ok), diag_er

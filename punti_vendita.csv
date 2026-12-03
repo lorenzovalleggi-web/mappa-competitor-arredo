@@ -335,3 +335,112 @@ Mondo Convenienza,Nostro Punto Vendita,Umbria,PG,Corciano,Via Palmiro Togliatti 
 Mondo Convenienza,Magazzino,Umbria,PG,Magione,Via Santa Giuliana,43.1442,12.2145
 Mondo Convenienza,Nostro Punto Vendita,Veneto,VR,Affi,Localita Canove 1 Centro Commerciale Grand Affi Shopping Center,45.5542,10.7785
 Mondo Convenienza,Nostro Punto Vendita,Veneto,VE,Mestre,Via Don Luigi Peron,45.5124,12.2
+import time
+from pathlib import Path
+import pandas as pd
+import requests
+
+CSV_INPUT = Path("punti_vendita.csv")
+CSV_OUTPUT = Path("punti_vendita_geocodificato.csv")
+COLONNE = [
+    "insegna",
+    "tipo",
+    "regione",
+    "provincia",
+    "citta",
+    "indirizzo",
+    "lat",
+    "lon",
+]
+
+HEADERS = {
+    "User-Agent": "MappaCompetitorArredo/1.0 (aggiornamento-coordinate-locale)"
+}
+
+
+def geocode_indirizzo(indirizzo: str, citta: str, provincia: str, regione: str):
+    parti = [p.strip() for p in [indirizzo, citta, provincia, regione, "Italia"] if p and str(p).strip()]
+    if len(parti) < 3:
+        return None, None
+    query = ", ".join(parti)
+    resp = requests.get(
+        "https://nominatim.openstreetmap.org/search",
+        params={"q": query, "format": "json", "limit": 1, "countrycodes": "it"},
+        headers=HEADERS,
+        timeout=15,
+    )
+    resp.raise_for_status()
+    dati = resp.json()
+    if not dati:
+        return None, None
+    return float(dati[0]["lat"]), float(dati[0]["lon"])
+
+
+def main():
+    if not CSV_INPUT.exists():
+        print(f"File non trovato: {CSV_INPUT}")
+        return
+
+    df = pd.read_csv(
+        CSV_INPUT,
+        header=None,
+        names=COLONNE,
+        usecols=range(8),
+        on_bad_lines="skip",
+    )
+    if not df.empty and str(df.iloc[0]["insegna"]).strip().lower() == "insegna":
+        df = df.iloc[1:].reset_index(drop=True)
+
+    for c in ["insegna", "tipo", "regione", "provincia", "citta", "indirizzo"]:
+        df[c] = df[c].fillna("").astype(str).str.strip()
+
+    df["lat_num"] = pd.to_numeric(
+        df["lat"].astype(str).str.replace(",", ".", regex=False), errors="coerce"
+    )
+    df["lon_num"] = pd.to_numeric(
+        df["lon"].astype(str).str.replace(",", ".", regex=False), errors="coerce"
+    )
+
+    cache = {}
+    aggiornate = 0
+    mancanti_indirizzo = 0
+
+    for idx, row in df.iterrows():
+        if pd.notna(row["lat_num"]) and pd.notna(row["lon_num"]):
+            continue
+        if not row["indirizzo"]:
+            mancanti_indirizzo += 1
+            continue
+
+        chiave = (row["indirizzo"].lower(), row["citta"].lower(), row["provincia"].upper())
+        if chiave not in cache:
+            try:
+                lat, lon = geocode_indirizzo(
+                    row["indirizzo"], row["citta"], row["provincia"], row["regione"]
+                )
+            except Exception as exc:
+                print(f"Errore su riga {idx + 2} ({row['insegna']}): {exc}")
+                lat, lon = None, None
+            cache[chiave] = (lat, lon)
+            time.sleep(1.1)  # Rispetta il limite di ~1 richiesta/secondo di Nominatim
+        else:
+            lat, lon = cache[chiave]
+
+        if lat is not None and lon is not None:
+            df.at[idx, "lat_num"] = round(lat, 6)
+            df.at[idx, "lon_num"] = round(lon, 6)
+            aggiornate += 1
+
+    df["lat"] = df["lat_num"]
+    df["lon"] = df["lon_num"]
+    out = df[COLONNE]
+    out.to_csv(CSV_OUTPUT, index=False)
+
+    valide_finali = out.dropna(subset=["lat", "lon"]).shape[0]
+    print(f"Righe geocodificate: {aggiornate}")
+    print(f"Righe senza indirizzo (saltate): {mancanti_indirizzo}")
+    print(f"Totale righe con coordinate valide pronte per la mappa: {valide_finali}/{len(out)}")
+
+
+if __name__ == "__main__":
+    main()

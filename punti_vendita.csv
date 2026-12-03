@@ -368,3 +368,9 @@ Mobilificio Mariotti,Competitor,Emilia-Romagna,FC,Cesena,,,
 Zamagna,Competitor,Emilia-Romagna,FC,Cesena,"Via Cervese, 5100",,
 Gardini per Arredare,Competitor,Emilia-Romagna,FC,Gatteo,,,
 Store Giessegi,Competitor,Emilia-Romagna,RN,Rimini,"Via Macanno, 55",,
+insegna,tipo,regione,provincia,citta,indirizzo,lat,lon
+IKEA,Competitor,Emilia-Romagna,BO,Casalecchio di Reno,"Via John Lennon, 6",44.4872952,11.2521145
+IKEA,Competitor,Emilia-Romagna,RN,Rimini,"Via Tolemaide, 140",44.0789140,12.4753420
+poltronesofà,Competitor,Emilia-Romagna,RE,Reggio Emilia,"Via Fratelli Cervi, 75/5",,
+poltronesofà,Competitor,Emilia-Romagna,MO,Modena,"Via Emilia Est, 844",,
+Scavolini Store,Competitor,Emilia-Romagna,BO,Bologna,"Via Amedeo Parmeggiani, 2/F",,

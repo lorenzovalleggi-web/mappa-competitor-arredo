@@ -83,25 +83,49 @@ def calcola_pressione(df_pv: pd.DataFrame, df_comp: pd.DataFrame, df_mag: pd.Dat
     rows = []
     for _, pv in df_pv.iterrows():
         plat, plon = float(pv["lat"]), float(pv["lon"])
-        dists = sorted(((haversine_km(plat, plon, float(c["lat"]), float(c["lon"])), c) for _, c in df_comp.iterrows()), key=lambda x: x[0])
+        dists = sorted(
+            ((haversine_km(plat, plon, float(c["lat"]), float(c["lon"])), c) for _, c in df_comp.iterrows()),
+            key=lambda x: x[0],
+        )
         dmin, cmin = dists[0]
         dmag, cmag = piu_vicino(plat, plon, df_mag)
-        e10, e25, e50 = [x for x in dists if x[0] <= 10], [x for x in dists if x[0] <= 25], [x for x in dists if x[0] <= 50]
+        e10 = [x for x in dists if x[0] <= 10]
+        e25 = [x for x in dists if x[0] <= 25]
+        e50 = [x for x in dists if x[0] <= 50]
         n10, n25, n50 = len(e10), len(e25), len(e50)
-        score = min(100.0, round(n10 * 35 + max(0, n25 - n10) * 18 + max(0, n50 - n25) * 8 + max(0.0, (50 - min(dmin, 50)) / 50) * 25, 1))
+        score = min(
+            100.0,
+            round(
+                n10 * 35
+                + max(0, n25 - n10) * 18
+                + max(0, n50 - n25) * 8
+                + max(0.0, (50 - min(dmin, 50)) / 50) * 25,
+                1,
+            ),
+        )
         fascia = "Alta Pressione" if score >= 60 else ("Media Pressione" if score >= 30 else "Bassa Pressione")
         rows.append({
-            "PV Mondo Convenienza": f"{pv['insegna']} - {pv['citta']}", "Regione": pv["regione"],
-            "Provincia": pv["provincia"], "Città PV": pv["citta"], "Score Pressione": score,
-            "Fascia Pressione": fascia, "Competitor <= 10 km": n10, "Competitor <= 25 km": n25,
-            "Competitor <= 50 km": n50, "Dettaglio <= 10 km": fmt_raggio(e10),
-            "Dettaglio <= 25 km": fmt_raggio(e25), "Dettaglio <= 50 km": fmt_raggio(e50),
-            "Dist. Minima (km)": round(dmin, 2), "Competitor Più Vicino": cmin["insegna"],
+            "PV Mondo Convenienza": f"{pv['insegna']} - {pv['citta']}",
+            "Regione": pv["regione"],
+            "Provincia": pv["provincia"],
+            "Città PV": pv["citta"],
+            "Score Pressione": score,
+            "Fascia Pressione": fascia,
+            "Competitor <= 10 km": n10,
+            "Competitor <= 25 km": n25,
+            "Competitor <= 50 km": n50,
+            "Dettaglio <= 10 km": fmt_raggio(e10),
+            "Dettaglio <= 25 km": fmt_raggio(e25),
+            "Dettaglio <= 50 km": fmt_raggio(e50),
+            "Dist. Minima (km)": round(dmin, 2),
+            "Competitor Più Vicino": cmin["insegna"],
             "Città Competitor": cmin["citta"],
             "Magazzino MC Più Vicino": f"{cmag['citta']} ({cmag['provincia']})" if cmag is not None else "N/D",
             "Dist. Magazzino (km)": round(dmag, 1) if dmag is not None else None,
-            "pv_lat": plat, "pv_lon": plon,
-            "comp_lat": float(cmin["lat"]), "comp_lon": float(cmin["lon"]),
+            "pv_lat": plat,
+            "pv_lon": plon,
+            "comp_lat": float(cmin["lat"]),
+            "comp_lon": float(cmin["lon"]),
         })
     return pd.DataFrame(rows).sort_values(["Score Pressione", "Dist. Minima (km)"], ascending=[False, True]).reset_index(drop=True)
 
@@ -196,124 +220,4 @@ def analizza_vuoto_regione(
             "Dist. PV MC (km)": round(dp, 1) if dp is not None else None,
             "PV MC Rif.": f"{pv_p['citta']} ({pv_p['provincia']})" if pv_p is not None else "N/D",
             "Dist. Magazzino (km)": round(dm, 1) if dm is not None else None,
-            "Magazzino Rif.": f"{mag_p['citta']} ({mag_p['provincia']})" if mag_p is not None else "N/D",
-            "Fuori Soglia PV": bool(dp is not None and dp >= soglia_km),
-        })
-
-    df_prov = (
-        pd.DataFrame(prov_rows).sort_values(["Copertura (0-100)", "Competitor", "Dist. Magazzino (km)"], ascending=[True, False, True]).reset_index(drop=True)
-        if prov_rows else pd.DataFrame()
-    )
-
-    return {
-        "regione": regione,
-        "n_pv_reg": len(pv_reg),
-        "n_mag_reg": len(mag_reg),
-        "n_comp_reg": len(comp_reg),
-        "d_pv_reg": round(d_pv_reg, 1) if d_pv_reg is not None else None,
-        "pv_vic_reg": f"{pv_vic_reg['citta']} ({pv_vic_reg['provincia']})" if pv_vic_reg is not None else "N/D",
-        "d_mag_reg": round(d_mag_reg, 1) if d_mag_reg is not None else None,
-        "mag_vic_reg": f"{mag_vic_reg['citta']} ({mag_vic_reg['provincia']})" if mag_vic_reg is not None else "N/D",
-        "df_scoperti": df_scoperti,
-        "df_prov": df_prov,
-    }
-
-
-@st.cache_data
-def load_csv(p_str: str, h: str) -> tuple:
-    p = Path(p_str)
-    if not p.exists():
-        return pd.DataFrame(columns=COLONNE), 0
-    raw = pd.read_csv(p, header=None, names=COLONNE, usecols=range(8), on_bad_lines="skip")
-    if not raw.empty and str(raw.iloc[0]["insegna"]).strip().lower() == "insegna":
-        raw = raw.iloc[1:].reset_index(drop=True)
-    tot = len(raw)
-    for col in ["insegna", "tipo", "regione", "citta", "indirizzo"]:
-        raw[col] = raw[col].fillna("").astype(str).str.strip()
-    raw["regione"] = raw["regione"].str.title()
-    raw["provincia"] = raw["provincia"].fillna("").astype(str).str.strip().str.upper()
-    raw["lat"] = pd.to_numeric(raw["lat"].astype(str).str.replace(",", ".", regex=False), errors="coerce")
-    raw["lon"] = pd.to_numeric(raw["lon"].astype(str).str.replace(",", ".", regex=False), errors="coerce")
-    ok = raw.dropna(subset=["lat", "lon"]).reset_index(drop=True)
-    return ok, tot - len(ok)
-
-
-h_val = hashlib.md5(CSV_PATH.read_bytes()).hexdigest() if CSV_PATH.exists() else "missing"
-df, scartate = load_csv(str(CSV_PATH), h_val)
-st.title("Mappa Sedi & Pressione Competitiva")
-if df.empty:
-    st.error("Nessun dato valido in punti_vendita.csv.")
-    st.stop()
-if scartate > 0:
-    st.warning(f"Attenzione: {scartate} righe del CSV ignorate per coordinate non valide.")
-
-regioni_disp = sorted(r for r in df["regione"].unique() if r)
-opzioni_reg = ["Tutte le regioni"] + regioni_disp
-if "reg_attiva_state" not in st.session_state or st.session_state["reg_attiva_state"] not in opzioni_reg:
-    st.session_state["reg_attiva_state"] = "Tutte le regioni"
-
-
-def _seleziona_regione(nuova_reg: str):
-    st.session_state["reg_attiva_state"] = nuova_reg
-    for k in ["prov_k", "tipo_k", "ins_k", "focus_brand"]:
-        st.session_state.pop(k, None)
-
-
-def _sync_reg_from_box():
-    st.session_state["reg_attiva_state"] = st.session_state["reg_box"]
-    for k in ["prov_k", "tipo_k", "ins_k", "focus_brand"]:
-        st.session_state.pop(k, None)
-
-
-with st.expander("Selettore rapido per singola regione (clicca per analizzare il vuoto locale)", expanded=True):
-    col_all, col_info = st.columns([1.4, 3.6])
-    if col_all.button(
-        f"{'▶ ' if st.session_state['reg_attiva_state'] == 'Tutte le regioni' else ''}Tutte le regioni",
-        key="btn_reg_all",
-        use_container_width=True,
-        type="primary" if st.session_state["reg_attiva_state"] == "Tutte le regioni" else "secondary",
-    ):
-        _seleziona_regione("Tutte le regioni")
-        st.rerun()
-    col_info.caption("Seleziona una regione per focalizzare mappa, KPI e scheda del vuoto di copertura locale.")
-
-    n_cols_reg = 4
-    for start_idx in range(0, len(regioni_disp), n_cols_reg):
-        row_regs = regioni_disp[start_idx : start_idx + n_cols_reg]
-        cols_r = st.columns(n_cols_reg)
-        for idx_c, r_nome in enumerate(row_regs):
-            attiva = st.session_state["reg_attiva_state"] == r_nome
-            n_comp_r = int((df[(df["regione"] == r_nome) & df["tipo"].str.lower().str.contains("competitor")]).shape[0])
-            n_pv_r = int((df[(df["regione"] == r_nome) & df["insegna"].str.lower().str.contains("mondo convenienza") & df["tipo"].str.lower().str.contains("punto vendita")]).shape[0])
-            badge_r = f"PV:{n_pv_r} · C:{n_comp_r}"
-            if cols_r[idx_c].button(
-                f"{'▶ ' if attiva else ''}{r_nome} ({badge_r})",
-                key=f"btn_reg_{r_nome}",
-                use_container_width=True,
-                type="primary" if attiva else "secondary",
-            ):
-                _seleziona_regione(r_nome)
-                st.rerun()
-
-st.sidebar.header("Navigazione")
-reg_attiva = st.sidebar.selectbox(
-    "Regione",
-    opzioni_reg,
-    index=opzioni_reg.index(st.session_state["reg_attiva_state"]),
-    key="reg_box",
-    on_change=_sync_reg_from_box,
-)
-reg_attiva = st.session_state["reg_attiva_state"]
-
-if st.sidebar.button("Reset tutti i filtri", use_container_width=True):
-    for k in ["prov_k", "tipo_k", "ins_k", "focus_brand", "scroll_to_map"]:
-      def _seleziona_regione(nuova_reg: str):
-    st.session_state["reg_attiva_state"] = nuova_reg
-    for k in ["prov_k", "tipo_k", "ins_k", "focus_brand"]:
-        st.session_state.pop(k, None)
-
-
-def _sync_reg_from_box():
-    st.session_state["reg_attiva_state"] = st.session_state["reg_box"]
-    for k in ["prov_k", "tipo_k", "ins_k", "focus_brand"]:
-        st.session_state.pop(k, None)
+            "Magazzino Rif.": f"{mag_p['

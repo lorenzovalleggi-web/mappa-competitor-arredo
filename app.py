@@ -9,7 +9,10 @@ from streamlit_folium import st_folium
 
 st.set_page_config(page_title="Mappa Sedi & Competitor", layout="wide")
 CSV_PATH = Path("punti_vendita.csv")
-COLONNE = ["insegna", "tipo", "regione", "provincia", "citta", "indirizzo", "lat", "lon"]
+COLONNE = [
+    "insegna", "tipo", "regione", "provincia",
+    "citta", "indirizzo", "lat", "lon",
+]
 
 STILI = {
     "mondo_pv": ("Mondo Convenienza (PV)", "red", "home", "#dc2626", "Nostra Rete"),
@@ -32,7 +35,8 @@ PALETTE = [
 
 
 def stile_sede(insegna: str, tipo: str) -> dict:
-    ins, tp = str(insegna).strip().lower(), str(tipo).strip().lower()
+    ins = str(insegna).strip().lower()
+    tp = str(tipo).strip().lower()
     k = (
         "mondo_mag" if "magazzino" in tp else
         "mondo_pv" if "mondo convenienza" in ins else
@@ -59,8 +63,12 @@ def stile_sede(insegna: str, tipo: str) -> dict:
 
 def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     p1, p2 = math.radians(lat1), math.radians(lat2)
-    dp, dl = math.radians(lat2 - lat1), math.radians(lon2 - lon1)
-    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = (
+        math.sin(dp / 2) ** 2
+        + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    )
     return 6371.0 * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
@@ -77,7 +85,9 @@ def piu_vicino(lat: float, lon: float, df_target: pd.DataFrame) -> tuple:
 def fmt_raggio(items: list) -> str:
     if not items:
         return "Nessuno"
-    return ", ".join(f"{c['insegna']} ({c['citta']} {d:.1f} km)" for d, c in items)
+    return ", ".join(
+        f"{c['insegna']} ({c['citta']} {d:.1f} km)" for d, c in items
+    )
 
 
 def calcola_pressione(
@@ -111,7 +121,8 @@ def calcola_pressione(
         else:
             fascia = "Bassa Pressione"
         mag_str = (
-            f"{cmag['citta']} ({cmag['provincia']})" if cmag is not None else "N/D"
+            f"{cmag['citta']} ({cmag['provincia']})"
+            if cmag is not None else "N/D"
         )
         rows.append({
             "PV Mondo Convenienza": f"{pv['insegna']} - {pv['citta']}",
@@ -138,13 +149,18 @@ def calcola_pressione(
         })
     return (
         pd.DataFrame(rows)
-        .sort_values(["Score Pressione", "Dist. Minima (km)"], ascending=[False, True])
+        .sort_values(
+            ["Score Pressione", "Dist. Minima (km)"], ascending=[False, True]
+        )
         .reset_index(drop=True)
     )
 
 
 def calcola_spazi_bianchi(
-    df_comp: pd.DataFrame, df_pv_all: pd.DataFrame, df_mag_all: pd.DataFrame, soglia_km: int
+    df_comp: pd.DataFrame,
+    df_pv_all: pd.DataFrame,
+    df_mag_all: pd.DataFrame,
+    soglia_km: int,
 ) -> pd.DataFrame:
     if df_comp.empty or df_pv_all.empty:
         return pd.DataFrame()
@@ -160,22 +176,35 @@ def calcola_spazi_bianchi(
                 fatt = "Media (Magazzino <= 100 km)"
             else:
                 fatt = "Da valutare (Magazzino > 100 km)"
+            pv_rif = (
+                f"{pv_vic['citta']} ({pv_vic['provincia']})"
+                if pv_vic is not None else "N/D"
+            )
+            mag_rif = (
+                f"{mag_vic['citta']} ({mag_vic['provincia']})"
+                if mag_vic is not None else "N/D"
+            )
             rows.append({
                 "Regione": c["regione"],
                 "Provincia": c["provincia"],
                 "Città Competitor": c["citta"],
                 "Insegna Competitor": c["insegna"],
                 "Dist. PV MC Più Vicino (km)": round(dpv, 1),
-                "PV MC di Riferimento": f"{pv_vic['citta']} ({pv_vic['provincia']})" if pv_vic is not None else "N/D",
-                "Dist. Magazzino MC (km)": round(dmag, 1) if dmag is not None else None,
-                "Magazzino MC di Riferimento": f"{mag_vic['citta']} ({mag_vic['provincia']})" if mag_vic is not None else "N/D",
+                "PV MC di Riferimento": pv_rif,
+                "Dist. Magazzino MC (km)": (
+                    round(dmag, 1) if dmag is not None else None
+                ),
+                "Magazzino MC di Riferimento": mag_rif,
                 "Fattibilità Logistica": fatt,
             })
     if not rows:
         return pd.DataFrame()
     return (
         pd.DataFrame(rows)
-        .sort_values(["Dist. PV MC Più Vicino (km)", "Dist. Magazzino MC (km)"], ascending=[False, True])
+        .sort_values(
+            ["Dist. PV MC Più Vicino (km)", "Dist. Magazzino MC (km)"],
+            ascending=[False, True],
+        )
         .reset_index(drop=True)
     )
 
@@ -214,13 +243,24 @@ def analizza_vuoto_regione(
                 "Insegna": c["insegna"],
                 "Indirizzo": c["indirizzo"],
                 "Dist. PV MC (km)": round(dpv, 1),
-                "PV MC Rif.": f"{pv_v['citta']} ({pv_v['provincia']})" if pv_v is not None else "N/D",
-                "Dist. Magazzino (km)": round(dmag, 1) if dmag is not None else None,
-                "Magazzino Rif.": f"{mag_v['citta']} ({mag_v['provincia']})" if mag_v is not None else "N/D",
+                "PV MC Rif.": (
+                    f"{pv_v['citta']} ({pv_v['provincia']})"
+                    if pv_v is not None else "N/D"
+                ),
+                "Dist. Magazzino (km)": (
+                    round(dmag, 1) if dmag is not None else None
+                ),
+                "Magazzino Rif.": (
+                    f"{mag_v['citta']} ({mag_v['provincia']})"
+                    if mag_v is not None else "N/D"
+                ),
             })
     df_scoperti = (
         pd.DataFrame(scoperti)
-        .sort_values(["Dist. PV MC (km)", "Dist. Magazzino (km)"], ascending=[False, True])
+        .sort_values(
+            ["Dist. PV MC (km)", "Dist. Magazzino (km)"],
+            ascending=[False, True],
+        )
         .reset_index(drop=True)
         if scoperti else pd.DataFrame()
     )
@@ -252,14 +292,25 @@ def analizza_vuoto_regione(
             "PV MC in Prov.": n_p,
             "Competitor": n_c,
             "Dist. PV MC (km)": round(dp, 1) if dp is not None else None,
-            "PV MC Rif.": f"{pv_p['citta']} ({pv_p['provincia']})" if pv_p is not None else "N/D",
-            "Dist. Magazzino (km)": round(dm, 1) if dm is not None else None,
-            "Magazzino Rif.": f"{mag_p['citta']} ({mag_p['provincia']})" if mag_p is not None else "N/D",
+            "PV MC Rif.": (
+                f"{pv_p['citta']} ({pv_p['provincia']})"
+                if pv_p is not None else "N/D"
+            ),
+            "Dist. Magazzino (km)": (
+                round(dm, 1) if dm is not None else None
+            ),
+            "Magazzino Rif.": (
+                f"{mag_p['citta']} ({mag_p['provincia']})"
+                if mag_p is not None else "N/D"
+            ),
             "Fuori Soglia PV": bool(dp is not None and dp >= soglia_km),
         })
     df_prov = (
         pd.DataFrame(prov_rows)
-        .sort_values(["Copertura (0-100)", "Competitor", "Dist. Magazzino (km)"], ascending=[True, False, True])
+        .sort_values(
+            ["Copertura (0-100)", "Competitor", "Dist. Magazzino (km)"],
+            ascending=[True, False, True],
+        )
         .reset_index(drop=True)
         if prov_rows else pd.DataFrame()
     )
@@ -270,9 +321,15 @@ def analizza_vuoto_regione(
         "n_mag_reg": len(mag_reg),
         "n_comp_reg": len(comp_reg),
         "d_pv_reg": round(d_pv_reg, 1) if d_pv_reg is not None else None,
-        "pv_vic_reg": f"{pv_vic_reg['citta']} ({pv_vic_reg['provincia']})" if pv_vic_reg is not None else "N/D",
+        "pv_vic_reg": (
+            f"{pv_vic_reg['citta']} ({pv_vic_reg['provincia']})"
+            if pv_vic_reg is not None else "N/D"
+        ),
         "d_mag_reg": round(d_mag_reg, 1) if d_mag_reg is not None else None,
-        "mag_vic_reg": f"{mag_vic_reg['citta']} ({mag_vic_reg['provincia']})" if mag_vic_reg is not None else "N/D",
+        "mag_vic_reg": (
+            f"{mag_vic_reg['citta']} ({mag_vic_reg['provincia']})"
+            if mag_vic_reg is not None else "N/D"
+        ),
         "df_scoperti": df_scoperti,
         "df_prov": df_prov,
     }
@@ -283,16 +340,24 @@ def load_csv(p_str: str, h: str) -> tuple:
     p = Path(p_str)
     if not p.exists():
         return pd.DataFrame(columns=COLONNE), 0
-    raw = pd.read_csv(p, header=None, names=COLONNE, usecols=range(8), on_bad_lines="skip")
+    raw = pd.read_csv(
+        p, header=None, names=COLONNE, usecols=range(8), on_bad_lines="skip"
+    )
     if not raw.empty and str(raw.iloc[0]["insegna"]).strip().lower() == "insegna":
         raw = raw.iloc[1:].reset_index(drop=True)
     tot = len(raw)
     for col in ["insegna", "tipo", "regione", "citta", "indirizzo"]:
         raw[col] = raw[col].fillna("").astype(str).str.strip()
     raw["regione"] = raw["regione"].str.title()
-    raw["provincia"] = raw["provincia"].fillna("").astype(str).str.strip().str.upper()
-    raw["lat"] = pd.to_numeric(raw["lat"].astype(str).str.replace(",", ".", regex=False), errors="coerce")
-    raw["lon"] = pd.to_numeric(raw["lon"].astype(str).str.replace(",", ".", regex=False), errors="coerce")
+    raw["provincia"] = (
+        raw["provincia"].fillna("").astype(str).str.strip().str.upper()
+    )
+    raw["lat"] = pd.to_numeric(
+        raw["lat"].astype(str).str.replace(",", ".", regex=False), errors="coerce"
+    )
+    raw["lon"] = pd.to_numeric(
+        raw["lon"].astype(str).str.replace(",", ".", regex=False), errors="coerce"
+    )
     ok = raw.dropna(subset=["lat", "lon"]).reset_index(drop=True)
     return ok, tot - len(ok)
 
@@ -304,11 +369,16 @@ if df.empty:
     st.error("Nessun dato valido in punti_vendita.csv.")
     st.stop()
 if scartate > 0:
-    st.warning(f"Attenzione: {scartate} righe del CSV ignorate per coordinate non valide.")
+    st.warning(
+        f"Attenzione: {scartate} righe del CSV ignorate per coordinate non valide."
+    )
 
 regioni_disp = sorted(r for r in df["regione"].unique() if r)
 opzioni_reg = ["Tutte le regioni"] + regioni_disp
-if "reg_attiva_state" not in st.session_state or st.session_state["reg_attiva_state"] not in opzioni_reg:
+if (
+    "reg_attiva_state" not in st.session_state
+    or st.session_state["reg_attiva_state"] not in opzioni_reg
+):
     st.session_state["reg_attiva_state"] = "Tutte le regioni"
 
 
@@ -330,12 +400,14 @@ with st.expander("Selettore rapido per singola regione", expanded=True):
     if col_all.button(
         f"{'▶ ' if is_all else ''}Tutte le regioni",
         key="btn_reg_all",
-        use_container_width=True,
+        width="stretch",
         type="primary" if is_all else "secondary",
     ):
         _seleziona_regione("Tutte le regioni")
         st.rerun()
-    col_info.caption("Seleziona una regione per focalizzare mappa, KPI e vuoto di copertura locale.")
+    col_info.caption(
+        "Seleziona una regione per focalizzare mappa, KPI e vuoto di copertura locale."
+    )
 
     n_cols_reg = 4
     for start_idx in range(0, len(regioni_disp), n_cols_reg):
@@ -344,7 +416,9 @@ with st.expander("Selettore rapido per singola regione", expanded=True):
         for idx_c, r_nome in enumerate(row_regs):
             attiva = st.session_state["reg_attiva_state"] == r_nome
             sub_r = df[df["regione"] == r_nome]
-            n_comp_r = int(sub_r["tipo"].str.lower().str.contains("competitor").sum())
+            n_comp_r = int(
+                sub_r["tipo"].str.lower().str.contains("competitor").sum()
+            )
             n_pv_r = int(
                 (
                     sub_r["insegna"].str.lower().str.contains("mondo convenienza")
@@ -355,7 +429,7 @@ with st.expander("Selettore rapido per singola regione", expanded=True):
             if cols_r[idx_c].button(
                 f"{'▶ ' if attiva else ''}{r_nome} ({badge_r})",
                 key=f"btn_reg_{r_nome}",
-                use_container_width=True,
+                width="stretch",
                 type="primary" if attiva else "secondary",
             ):
                 _seleziona_regione(r_nome)
@@ -371,7 +445,7 @@ st.sidebar.selectbox(
 )
 reg_attiva = st.session_state["reg_attiva_state"]
 
-if st.sidebar.button("Reset tutti i filtri", use_container_width=True):
+if st.sidebar.button("Reset tutti i filtri", width="stretch"):
     for k in ["prov_k", "tipo_k", "ins_k", "focus_brand", "scroll_to_map"]:
         st.session_state.pop(k, None)
     st.session_state["reg_attiva_state"] = "Tutte le regioni"
@@ -381,15 +455,21 @@ df1 = df if reg_attiva == "Tutte le regioni" else df[df["regione"] == reg_attiva
 
 with st.sidebar.expander("Filtri avanzati (vuoto = mostra tutto)", expanded=False):
     prov_opts = sorted(p for p in df1["provincia"].unique() if p)
-    prov_sel = st.multiselect("Provincia", prov_opts, key="prov_k", placeholder="Tutte le province")
+    prov_sel = st.multiselect(
+        "Provincia", prov_opts, key="prov_k", placeholder="Tutte le province"
+    )
     df2 = df1[df1["provincia"].isin(prov_sel)] if prov_sel else df1
 
     tipo_opts = sorted(t for t in df2["tipo"].unique() if t)
-    tipo_sel = st.multiselect("Tipo sede", tipo_opts, key="tipo_k", placeholder="Tutti i tipi")
+    tipo_sel = st.multiselect(
+        "Tipo sede", tipo_opts, key="tipo_k", placeholder="Tutti i tipi"
+    )
     df3 = df2[df2["tipo"].isin(tipo_sel)] if tipo_sel else df2
 
     ins_opts = sorted(i for i in df3["insegna"].unique() if i)
-    ins_sel = st.multiselect("Insegna", ins_opts, key="ins_k", placeholder="Tutte le insegne")
+    ins_sel = st.multiselect(
+        "Insegna", ins_opts, key="ins_k", placeholder="Tutte le insegne"
+    )
     df_flt = df3[df3["insegna"].isin(ins_sel)] if ins_sel else df3
 
 with st.sidebar.expander("Opzioni Pressione, Spazi Bianchi & Linee", expanded=False):
@@ -398,11 +478,14 @@ with st.sidebar.expander("Opzioni Pressione, Spazi Bianchi & Linee", expanded=Fa
         ["Alta Pressione", "Media Pressione", "Bassa Pressione"],
         default=["Alta Pressione", "Media Pressione", "Bassa Pressione"],
     )
-    soglia_ws = st.slider("Soglia Spazio Bianco (distanza min da PV MC in km)", 15, 100, 30, 5)
+    soglia_ws = st.slider(
+        "Soglia Spazio Bianco (distanza min da PV MC in km)", 15, 100, 30, 5
+    )
     raggio_max = st.slider("Raggio soglia linee (km)", 5, 200, 50, 5)
     mostra_linee = st.checkbox("Mostra linee PV -> 1° Competitor", value=True)
     confronto_naz = st.checkbox(
-        "Confronta con tutti i competitor del CSV", value=(reg_attiva == "Tutte le regioni")
+        "Confronta con tutti i competitor del CSV",
+        value=(reg_attiva == "Tutte le regioni"),
     )
 
 filtri_attivi = []
@@ -419,9 +502,18 @@ st.caption(
 
 k1, k2, k3, k4 = st.columns(4)
 k1.metric("Sedi visibili", len(df_flt))
-k2.metric("Punti Vendita", int(df_flt["tipo"].str.lower().str.contains("punto vendita").sum()))
-k3.metric("Magazzini", int(df_flt["tipo"].str.lower().str.contains("magazzino").sum()))
-k4.metric("Competitor", int(df_flt["tipo"].str.lower().str.contains("competitor").sum()))
+k2.metric(
+    "Punti Vendita",
+    int(df_flt["tipo"].str.lower().str.contains("punto vendita").sum()),
+)
+k3.metric(
+    "Magazzini",
+    int(df_flt["tipo"].str.lower().str.contains("magazzino").sum()),
+)
+k4.metric(
+    "Competitor",
+    int(df_flt["tipo"].str.lower().str.contains("competitor").sum()),
+)
 
 df_comp_all = df[df["tipo"].str.lower().str.contains("competitor")]
 df_comp_area = df_flt[df_flt["tipo"].str.lower().str.contains("competitor")]
@@ -441,18 +533,31 @@ df_p = (
 df_ws = calcola_spazi_bianchi(df_comp_area, df_pv_all_mc, df_mag_all_mc, soglia_ws)
 
 if reg_attiva != "Tutte le regioni":
-    vuoto_info = analizza_vuoto_regione(reg_attiva, df1, df_pv_all_mc, df_mag_all_mc, soglia_ws)
-    with st.expander(f"Vuoto di Copertura & Competitor Scoperti — {reg_attiva}", expanded=True):
+    vuoto_info = analizza_vuoto_regione(
+        reg_attiva, df1, df_pv_all_mc, df_mag_all_mc, soglia_ws
+    )
+    with st.expander(
+        f"Vuoto di Copertura & Competitor Scoperti — {reg_attiva}", expanded=True
+    ):
         v1, v2, v3, v4 = st.columns(4)
-        v1.metric("Presidio MC in Regione", f"{vuoto_info['n_pv_reg']} PV / {vuoto_info['n_mag_reg']} Mag.")
+        v1.metric(
+            "Presidio MC in Regione",
+            f"{vuoto_info['n_pv_reg']} PV / {vuoto_info['n_mag_reg']} Mag.",
+        )
         v2.metric(
             "PV MC più vicino",
-            f"{vuoto_info['d_pv_reg']} km" if vuoto_info["d_pv_reg"] is not None else "N/D",
+            (
+                f"{vuoto_info['d_pv_reg']} km"
+                if vuoto_info["d_pv_reg"] is not None else "N/D"
+            ),
             vuoto_info["pv_vic_reg"],
         )
         v3.metric(
             "Magazzino MC più vicino",
-            f"{vuoto_info['d_mag_reg']} km" if vuoto_info["d_mag_reg"] is not None else "N/D",
+            (
+                f"{vuoto_info['d_mag_reg']} km"
+                if vuoto_info["d_mag_reg"] is not None else "N/D"
+            ),
             vuoto_info["mag_vic_reg"],
         )
         n_scop = len(vuoto_info["df_scoperti"])
@@ -464,9 +569,10 @@ if reg_attiva != "Tutte le regioni":
 
         if vuoto_info["n_pv_reg"] == 0 and vuoto_info["n_mag_reg"] == 0:
             st.warning(
-                f"In **{reg_attiva}** non risultano sedi dirette Mondo Convenienza mappate: "
-                f"il PV più vicino è **{vuoto_info['pv_vic_reg']}** ({vuoto_info['d_pv_reg']} km) "
-                f"e il magazzino più vicino è **{vuoto_info['mag_vic_reg']}** ({vuoto_info['d_mag_reg']} km)."
+                f"In **{reg_attiva}** non risultano sedi dirette Mondo Convenienza "
+                f"mappate: il PV più vicino è **{vuoto_info['pv_vic_reg']}** "
+                f"({vuoto_info['d_pv_reg']} km) e il magazzino più vicino è "
+                f"**{vuoto_info['mag_vic_reg']}** ({vuoto_info['d_mag_reg']} km)."
             )
 
         sub_sc, sub_pr = st.tabs([
@@ -474,7 +580,13 @@ if reg_attiva != "Tutte le regioni":
             f"Copertura per Provincia in {reg_attiva} ({len(vuoto_info['df_prov'])})",
         ])
         with sub_sc:
-            if vuoto_info["df_scoperti"].empty:
-                st.info(f"Nessun competitor in {reg_attiva} oltre {soglia_ws} km dal PV MC più vicino.")
+            df_sc = vuoto_info["df_scoperti"]
+            if df_sc.empty:
+                st.info(
+                    f"Nessun competitor in {reg_attiva} oltre {soglia_ws} km "
+                    "dal PV MC più vicino."
+                )
             else:
-                st.dataframe(vuoto_info["df_scoperti"], use_
+                st.dataframe(df_sc, width="stretch", hide_index=True)
+        with sub_pr:
+            df_pr = vuoto

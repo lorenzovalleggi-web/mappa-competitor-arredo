@@ -347,9 +347,56 @@ def analizza_vuoto_regione(
             cop_mag = max(0.0, min(100.0, (1.0 - ratio_mag) * 100.0))
         else:
             cop_mag = 0.0
-       score = round(cop_pv * 0.65 + cop_mag * 0.35, 1)
-            prov_rows.append({
+        score = round(cop_pv * 0.65 + cop_mag * 0.35, 1)
+        prov_rows.append({
             "Provincia": prov,
-            "Copertura (0-100)": score,
+            "Copertura 0-100": score,
             "PV MC in Prov.": n_p,
             "Competitor": n_c,
+            "Dist. PV MC (km)": round(dp, 1) if dp is not None else None,
+            "PV MC Rif.": (
+                f"{pv_p['citta']} ({pv_p['provincia']})"
+                if pv_p is not None
+                else "N/D"
+            ),
+            "Dist. Magazzino (km)": (
+                round(dm, 1) if dm is not None else None
+            ),
+            "Magazzino Rif.": (
+                f"{mag_p['citta']} ({mag_p['provincia']})"
+                if mag_p is not None
+                else "N/D"
+            ),
+            "Fuori Soglia PV": bool(dp is not None and dp >= soglia_km),
+        })
+    df_prov = (
+        pd.DataFrame(prov_rows)
+        .sort_values(
+            ["Copertura 0-100", "Competitor", "Dist. Magazzino (km)"],
+            ascending=[True, False, True],
+        )
+        .reset_index(drop=True)
+        if prov_rows
+        else pd.DataFrame()
+    )
+
+    return {
+        "regione": regione,
+        "n_pv_reg": len(pv_reg),
+        "n_mag_reg": len(mag_reg),
+        "n_comp_reg": len(comp_reg),
+        "d_pv_reg": round(d_pv_reg, 1) if d_pv_reg is not None else None,
+        "pv_vic_reg": (
+            f"{pv_vic_reg['citta']} ({pv_vic_reg['provincia']})"
+            if pv_vic_reg is not None
+            else "N/D"
+        ),
+        "d_mag_reg": round(d_mag_reg, 1) if d_mag_reg is not None else None,
+        "mag_vic_reg": (
+            f"{mag_vic_reg['citta']} ({mag_vic_reg['provincia']})"
+            if mag_vic_reg is not None
+            else "N/D"
+        ),
+        "df_scoperti": df_scoperti,
+        "df_prov": df_prov,
+    }

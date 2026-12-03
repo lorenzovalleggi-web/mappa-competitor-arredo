@@ -1,13 +1,26 @@
+import hashlib
+import math
 import time
+from pathlib import Path
+import folium
+import pandas as pd
 import requests
+import streamlit as st
+import streamlit.components.v1 as components
+from streamlit_folium import st_folium
 
-def geocodifica_csv_in_app(csv_path: Path) -> tuple[int, int]:
-    raw = pd.read_csv(
-        csv_path,
-        sep=",",
-        header=None,
-        names=COLONNE,
-        usecols=COLONNE,
+st.set_page_config(page_title="Mappa Sedi & Competitor", layout="wide")
+CSV_PATH = Path("punti_vendita.csv")
+COLONNE = [
+    "insegna",
+    "tipo",
+    "regione",
+    "provincia",
+    "citta",
+    "indirizzo",
+    "lat",
+    "lon",
+]
         engine="python",
         on_bad_lines="skip",
         encoding="utf-8",

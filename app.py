@@ -117,3 +117,237 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     term_lon = math.cos(p1) * math.cos(p2) * (math.sin(dl / 2) ** 2)
     a = min(1.0, max(0.0, term_lat + term_lon))
     return 6371.0 * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+
+def piu_vicino(lat: float, lon: float, df_target: pd.DataFrame) -> tuple:
+    if df_target.empty:
+        return None, None
+    coppie = [
+        (haversine_km(lat, lon, float(r["lat"]), float(r["lon"])), r)
+        for _, r in df_target.iterrows()
+    ]
+    return min(coppie, key=lambda x: x[0])
+
+
+def fmt_raggio(items: list) -> str:
+    if not items:
+        return "Nessuno"
+    return ", ".join(
+        f"{c['insegna']} ({c['citta']} {d:.1f} km)" for d, c in items
+    )
+
+
+def calcola_pressione(
+    df_pv: pd.DataFrame, df_comp: pd.DataFrame, df_mag: pd.DataFrame
+) -> pd.DataFrame:
+    if df_pv.empty or df_comp.empty:
+        return pd.DataFrame()
+    rows = []
+    for _, pv in df_pv.iterrows():
+        plat = float(pv["lat"])
+        plon = float(pv["lon"])
+        coppie = [
+            (haversine_km(plat, plon, float(c["lat"]), float(c["lon"])), c)
+            for _, c in df_comp.iterrows()
+        ]
+        dists = sorted(coppie, key=lambda x: x[0])
+        dmin, cmin = dists[0]
+        dmag, cmag = piu_vicino(plat, plon, df_mag)
+        e10 = [x for x in dists if x[0] <= 10]
+        e25 = [x for x in dists if x[0] <= 25]
+        e50 = [x for x in dists if x[0] <= 50]
+        n10 = len(e10)
+        n25 = len(e25)
+        n50 = len(e50)
+        b_10 = n10 * 35
+        b_25 = max(0, n25 - n10) * 18
+        b_50 = max(0, n50 - n25) * 8
+        p_vic = max(0.0, (50 - min(dmin, 50)) / 50) * 25
+        tot_raw = b_10 + b_25 + b_50 + p_vic
+        score = min(100.0, round(tot_raw, 1))
+        if score >= 60:
+            fascia = "Alta Pressione"
+        elif score >= 30:
+            fascia = "Media Pressione"
+        else:
+            fascia = "Bassa Pressione"
+        mag_str = (
+            f"{cmag['citta']} ({cmag['provincia']})"
+            if cmag is not None
+            else "N/D"
+        )
+        rows.append({
+            "PV Mondo Convenienza": f"{pv['insegna']} - {pv['citta']}",
+            "Regione": pv["regione"],
+            "Provincia": pv["provincia"],
+            "Città PV": pv["citta"],
+            "Score Pressione": score,
+            "Fascia Pressione": fascia,
+            "Competitor <= 10 km": n10,
+            "Competitor <= 25 km": n25,
+            "Competitor <= 50 km": n50,
+            "Dettaglio <= 10 km": fmt_raggio(e10),
+            "Dettaglio <= 25 km": fmt_raggio(e25),
+            "Dettaglio <= 50 km": fmt_raggio(e50),
+            "Dist. Minima (km)": round(dmin, 2),
+            "Competitor Più Vicino": cmin["insegna"],
+            "Città Competitor": cmin["citta"],
+            "Magazzino MC Più Vicino": mag_str,
+            "Dist. Magazzino (km)": round(dmag, 1) if dmag is not None else None,
+            "pv_lat": plat,
+            "pv_lon": plon,
+            "comp_lat": float(cmin["lat"]),
+            "comp_lon": float(cmin["lon"]),
+        })
+    return (
+        pd.DataFrame(rows)
+        .sort_values(
+            ["Score Pressione", "Dist. Minima (km)"], ascending=[False, True]
+        )
+        .reset_index(drop=True)
+    )
+
+
+def calcola_spazi_bianchi(
+    df_comp: pd.DataFrame,
+    df_pv_all: pd.DataFrame,
+    df_mag_all: pd.DataFrame,
+    soglia_km: int,
+) -> pd.DataFrame:
+    if df_comp.empty or df_pv_all.empty:
+        return pd.DataFrame()
+    rows = []
+    for _, c in df_comp.iterrows():
+        clat = float(c["lat"])
+        clon = float(c["lon"])
+        dpv, pv_vic = piu_vicino(clat, clon, df_pv_all)
+        if dpv is not None and dpv >= soglia_km:
+            dmag, mag_vic = piu_vicino(clat, clon, df_mag_all)
+            if dmag is not None and dmag <= 50:
+                fatt = "Alta (Magazzino <= 50 km)"
+            elif dmag is not None and dmag <= 100:
+                fatt = "Media (Magazzino <= 100 km)"
+            else:
+                fatt = "Da valutare (Magazzino > 100 km)"
+            pv_rif = (
+                f"{pv_vic['citta']} ({pv_vic['provincia']})"
+                if pv_vic is not None
+                else "N/D"
+            )
+            mag_rif = (
+                f"{mag_vic['citta']} ({mag_vic['provincia']})"
+                if mag_vic is not None
+                else "N/D"
+            )
+            rows.append({
+                "Regione": c["regione"],
+                "Provincia": c["provincia"],
+                "Città Competitor": c["citta"],
+                "Insegna Competitor": c["insegna"],
+                "Dist. PV MC Più Vicino (km)": round(dpv, 1),
+                "PV MC di Riferimento": pv_rif,
+                "Dist. Magazzino MC (km)": (
+                    round(dmag, 1) if dmag is not None else None
+                ),
+                "Magazzino MC di Riferimento": mag_rif,
+                "Fattibilità Logistica": fatt,
+            })
+    if not rows:
+        return pd.DataFrame()
+    return (
+        pd.DataFrame(rows)
+        .sort_values(
+            ["Dist. PV MC Più Vicino (km)", "Dist. Magazzino MC (km)"],
+            ascending=[False, True],
+        )
+        .reset_index(drop=True)
+    )
+
+
+def analizza_vuoto_regione(
+    regione: str,
+    df_reg: pd.DataFrame,
+    df_pv_all: pd.DataFrame,
+    df_mag_all: pd.DataFrame,
+    soglia_km: float,
+    max_raggio_km: float = 120.0,
+) -> dict:
+    m_mc = df_reg["insegna"].str.lower().str.contains("mondo convenienza")
+    m_pv = df_reg["tipo"].str.lower().str.contains("punto vendita")
+    m_mag = df_reg["tipo"].str.lower().str.contains("magazzino")
+    m_comp = df_reg["tipo"].str.lower().str.contains("competitor")
+
+    pv_reg = df_reg[m_mc & m_pv]
+    mag_reg = df_reg[m_mc & m_mag]
+    comp_reg = df_reg[m_comp]
+
+    lat_ref = float(df_reg["lat"].mean()) if not df_reg.empty else 41.9
+    lon_ref = float(df_reg["lon"].mean()) if not df_reg.empty else 12.5
+    d_pv_reg, pv_vic_reg = piu_vicino(lat_ref, lon_ref, df_pv_all)
+    d_mag_reg, mag_vic_reg = piu_vicino(lat_ref, lon_ref, df_mag_all)
+
+    scoperti = []
+    for _, c in comp_reg.iterrows():
+        clat = float(c["lat"])
+        clon = float(c["lon"])
+        dpv, pv_v = piu_vicino(clat, clon, df_pv_all)
+        dmag, mag_v = piu_vicino(clat, clon, df_mag_all)
+        if dpv is not None and dpv >= soglia_km:
+            scoperti.append({
+                "Provincia": c["provincia"],
+                "Città": c["citta"],
+                "Insegna": c["insegna"],
+                "Indirizzo": c["indirizzo"],
+                "Dist. PV MC (km)": round(dpv, 1),
+                "PV MC Rif.": (
+                    f"{pv_v['citta']} ({pv_v['provincia']})"
+                    if pv_v is not None
+                    else "N/D"
+                ),
+                "Dist. Magazzino (km)": (
+                    round(dmag, 1) if dmag is not None else None
+                ),
+                "Magazzino Rif.": (
+                    f"{mag_v['citta']} ({mag_v['provincia']})"
+                    if mag_v is not None
+                    else "N/D"
+                ),
+            })
+    df_scoperti = (
+        pd.DataFrame(scoperti)
+        .sort_values(
+            ["Dist. PV MC (km)", "Dist. Magazzino (km)"],
+            ascending=[False, True],
+        )
+        .reset_index(drop=True)
+        if scoperti
+        else pd.DataFrame()
+    )
+
+    prov_rows = []
+    for prov, grp in df_reg.groupby("provincia", dropna=False):
+        if not prov:
+            continue
+        plat = float(grp["lat"].mean())
+        plon = float(grp["lon"].mean())
+        dp, pv_p = piu_vicino(plat, plon, df_pv_all)
+        dm, mag_p = piu_vicino(plat, plon, df_mag_all)
+        g_mc = grp["insegna"].str.lower().str.contains("mondo convenienza")
+        g_pv = grp["tipo"].str.lower().str.contains("punto vendita")
+        g_comp = grp["tipo"].str.lower().str.contains("competitor")
+        n_c = int(g_comp.sum())
+        n_p = int((g_mc & g_pv).sum())
+        if dp is not None:
+            ratio_pv = min(dp, max_raggio_km) / max_raggio_km
+            cop_pv = max(0.0, min(100.0, (1.0 - ratio_pv) * 100.0))
+        else:
+            cop_pv = 0.0
+        if dm is not None:
+            ratio_mag = min(dm, max_raggio_km) / max_raggio_km
+            cop_mag = max(0.0, min(100.0, (1.0 - ratio_mag) * 100.0))
+        else:
+            cop_mag = 0.0
+        score = round(cop_pv * 0.65 + cop_mag * 0.35, 1)
+        prov_rows.append({
+            "Provincia": prov,
+            "Copertura (

@@ -53,7 +53,8 @@ def stile_sede(insegna: str, tipo: str) -> dict:
     gr = "Competitor" if "competitor" in tp else "Altro"
     idx = int(hashlib.md5(nome.lower().encode()).hexdigest(), 16) % len(PALETTE)
     col, hx = PALETTE[idx]
-    return {"etichetta": nome, "colore": col, "icona": "store" if gr == "Competitor" else "map-marker", "hex": hx, "gruppo": gr}
+    icona = "store" if gr == "Competitor" else "map-marker"
+    return {"etichetta": nome, "colore": col, "icona": icona, "hex": hx, "gruppo": gr}
 
 
 def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -66,23 +67,37 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 def piu_vicino(lat: float, lon: float, df_target: pd.DataFrame) -> tuple:
     if df_target.empty:
         return None, None
-    return min(
-        ((haversine_km(lat, lon, float(r["lat"]), float(r["lon"])), r) for _, r in df_target.iterrows()),
-        key=lambda x: x[0],
-    )
+    coppie = [
+        (haversine_km(lat, lon, float(r["lat"]), float(r["lon"])), r)
+        for _, r in df_target.iterrows()
+    ]
+    return min(coppie, key=lambda x: x[0])
 
 
 def fmt_raggio(items: list) -> str:
-    return "Nessuno" if not items else ", ".join(f"{c['insegna']} ({c['citta']} {d:.1f} km)" for d, c in items)
+    if not items:
+        return "Nessuno"
+    return ", ".join(f"{c['insegna']} ({c['citta']} {d:.1f} km)" for d, c in items)
 
 
-def calcola_pressione(df_pv: pd.DataFrame, df_comp: pd.DataFrame, df_mag: pd.DataFrame) -> pd.DataFrame:
+def calcola_pressione(
+    df_pv: pd.DataFrame, df_comp: pd.DataFrame, df_mag: pd.DataFrame
+) -> pd.DataFrame:
     if df_pv.empty or df_comp.empty:
         return pd.DataFrame()
     rows = []
     for _, pv in df_pv.iterrows():
         plat, plon = float(pv["lat"]), float(pv["lon"])
-        dists = sorted(
-            ((haversine_km(plat, plon, float(c["lat"]), float(c["lon"])), c) for _, c in df_comp.iterrows()),
-            key=lambda x: x[0],
-        )
+        coppie = [
+            (haversine_km(plat, plon, float(c["lat"]), float(c["lon"])), c)
+            for _, c in df_comp.iterrows()
+        ]
+        dists = sorted(coppie, key=lambda x: x[0])
+        dmin, cmin = dists[0]
+        dmag, cmag = piu_vicino(plat, plon, df_mag)
+        e10 = [x for x in dists if x[0] <= 10]
+        e25 = [x for x in dists if x[0] <= 25]
+        e50 = [x for x in dists if x[0] <= 50]
+        n10, n25, n50 = len(e10), len(e25), len(e50)
+        p_vic = max(0.0, (50 - min(dmin, 50)) / 50) * 25
+        raw_sc = n10 * 35 + max(0, n25 - n10

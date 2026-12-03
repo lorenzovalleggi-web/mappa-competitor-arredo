@@ -63,11 +63,21 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 6371.0 * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
+def piu_vicino(lat: float, lon: float, df_target: pd.DataFrame) -> tuple:
+    if df_target.empty:
+        return None, None
+    migliore = min(
+        ((haversine_km(lat, lon, float(r["lat"]), float(r["lon"])), r) for _, r in df_target.iterrows()),
+        key=lambda x: x[0],
+    )
+    return migliore
+
+
 def fmt_raggio(items: list) -> str:
     return "Nessuno" if not items else ", ".join(f"{c['insegna']} ({c['citta']} {d:.1f} km)" for d, c in items)
 
 
-def calcola_pressione(df_pv: pd.DataFrame, df_comp: pd.DataFrame) -> pd.DataFrame:
+def calcola_pressione(df_pv: pd.DataFrame, df_comp: pd.DataFrame, df_mag: pd.DataFrame) -> pd.DataFrame:
     if df_pv.empty or df_comp.empty:
         return pd.DataFrame()
     rows = []
@@ -75,6 +85,7 @@ def calcola_pressione(df_pv: pd.DataFrame, df_comp: pd.DataFrame) -> pd.DataFram
         plat, plon = float(pv["lat"]), float(pv["lon"])
         dists = sorted(((haversine_km(plat, plon, float(c["lat"]), float(c["lon"])), c) for _, c in df_comp.iterrows()), key=lambda x: x[0])
         dmin, cmin = dists[0]
+        dmag, cmag = piu_vicino(plat, plon, df_mag)
         e10, e25, e50 = [x for x in dists if x[0] <= 10], [x for x in dists if x[0] <= 25], [x for x in dists if x[0] <= 50]
         n10, n25, n50 = len(e10), len(e25), len(e50)
         score = min(100.0, round(n10 * 35 + max(0, n25 - n10) * 18 + max(0, n50 - n25) * 8 + max(0.0, (50 - min(dmin, 50)) / 50) * 25, 1))
@@ -86,10 +97,43 @@ def calcola_pressione(df_pv: pd.DataFrame, df_comp: pd.DataFrame) -> pd.DataFram
             "Competitor <= 50 km": n50, "Dettaglio <= 10 km": fmt_raggio(e10),
             "Dettaglio <= 25 km": fmt_raggio(e25), "Dettaglio <= 50 km": fmt_raggio(e50),
             "Dist. Minima (km)": round(dmin, 2), "Competitor Più Vicino": cmin["insegna"],
-            "Città Competitor": cmin["citta"], "pv_lat": plat, "pv_lon": plon,
+            "Città Competitor": cmin["citta"],
+            "Magazzino MC Più Vicino": f"{cmag['citta']} ({cmag['provincia']})" if cmag is not None else "N/D",
+            "Dist. Magazzino (km)": round(dmag, 1) if dmag is not None else None,
+            "pv_lat": plat, "pv_lon": plon,
             "comp_lat": float(cmin["lat"]), "comp_lon": float(cmin["lon"]),
         })
     return pd.DataFrame(rows).sort_values(["Score Pressione", "Dist. Minima (km)"], ascending=[False, True]).reset_index(drop=True)
+
+
+def calcola_spazi_bianchi(df_comp: pd.DataFrame, df_pv_all: pd.DataFrame, df_mag_all: pd.DataFrame, soglia_km: int) -> pd.DataFrame:
+    if df_comp.empty or df_pv_all.empty:
+        return pd.DataFrame()
+    rows = []
+    for _, c in df_comp.iterrows():
+        clat, clon = float(c["lat"]), float(c["lon"])
+        dpv, pv_vic = piu_vicino(clat, clon, df_pv_all)
+        if dpv is not None and dpv >= soglia_km:
+            dmag, mag_vic = piu_vicino(clat, clon, df_mag_all)
+            fattibilita = (
+                "Alta (Magazzino <= 50 km)" if (dmag is not None and dmag <= 50)
+                else ("Media (Magazzino <= 100 km)" if (dmag is not None and dmag <= 100)
+                else "Da valutare (Magazzino > 100 km)")
+            )
+            rows.append({
+                "Regione": c["regione"],
+                "Provincia": c["provincia"],
+                "Città Competitor": c["citta"],
+                "Insegna Competitor": c["insegna"],
+                "Dist. PV MC Più Vicino (km)": round(dpv, 1),
+                "PV MC di Riferimento": f"{pv_vic['citta']} ({pv_vic['provincia']})",
+                "Dist. Magazzino MC (km)": round(dmag, 1) if dmag is not None else None,
+                "Magazzino MC di Riferimento": f"{mag_vic['citta']} ({mag_vic['provincia']})" if mag_vic is not None else "N/D",
+                "Fattibilità Logistica": fattibilita,
+            })
+    if not rows:
+        return pd.DataFrame()
+    return pd.DataFrame(rows).sort_values(["Dist. PV MC Più Vicino (km)", "Dist. Magazzino MC (km)"], ascending=[False, True]).reset_index(drop=True)
 
 
 @st.cache_data
@@ -147,8 +191,9 @@ with st.sidebar.expander("Filtri avanzati (vuoto = mostra tutto)", expanded=Fals
     ins_sel = st.multiselect("Insegna", ins_opts, key="ins_k", placeholder="Tutte le insegne")
     df_flt = df3[df3["insegna"].isin(ins_sel)] if ins_sel else df3
 
-with st.sidebar.expander("Opzioni Pressione & Linee", expanded=False):
+with st.sidebar.expander("Opzioni Pressione, Spazi Bianchi & Linee", expanded=False):
     fasce_sel = st.multiselect("Fascia Pressione PV", ["Alta Pressione", "Media Pressione", "Bassa Pressione"], default=["Alta Pressione", "Media Pressione", "Bassa Pressione"])
+    soglia_ws = st.slider("Soglia Spazio Bianco (distanza min da PV MC in km)", 15, 100, 30, 5)
     raggio_max = st.slider("Raggio soglia linee (km)", 5, 200, 50, 5)
     mostra_linee = st.checkbox("Mostra linee PV -> 1° Competitor", value=True)
     confronto_naz = st.checkbox("Confronta con tutti i competitor del CSV", value=(reg_attiva == "Tutte le regioni"))
@@ -169,6 +214,84 @@ k3.metric("Magazzini", int(df_flt["tipo"].str.lower().str.contains("magazzino").
 k4.metric("Competitor", int(df_flt["tipo"].str.lower().str.contains("competitor").sum()))
 
 df_comp_area = df_flt[df_flt["tipo"].str.lower().str.contains("competitor")]
+df_pv_all_mc = df[df["insegna"].str.lower().str.contains("mondo convenienza") & df["tipo"].str.lower().str.contains("punto vendita")]
+df_mag_all_mc = df[df["insegna"].str.lower().str.contains("mondo convenienza") & df["tipo"].str.lower().str.contains("magazzino")]
+df_pv = df_flt[df_flt["insegna"].str.lower().str.contains("mondo convenienza") & df_flt["tipo"].str.lower().str.contains("punto vendita")]
+
+df_p_all = calcola_pressione(df_pv, df[df["tipo"].str.lower().str.contains("competitor")] if confronto_naz else df_comp_area, df_mag_all_mc)
+df_p = df_p_all[df_p_all["Fascia Pressione"].isin(fasce_sel)].reset_index(drop=True) if not df_p_all.empty else df_p_all
+df_ws = calcola_spazi_bianchi(df_comp_area, df_pv_all_mc, df_mag_all_mc, soglia_ws)
+
+# --- NUOVO PANNELLO EXECUTIVE SUMMARY PER LA SEDE ---
+with st.expander("Executive Summary & Insight Strategici per la Sede", expanded=True):
+    ex1, ex2, ex3 = st.columns(3)
+    if not df_p_all.empty:
+        top_pv = df_p_all.iloc[0]
+        dist_media_mag = df_p_all["Dist. Magazzino (km)"].dropna().mean()
+        ex1.metric(
+            "PV MC più esposto",
+            f"{top_pv['Città PV']} ({top_pv['Provincia']})",
+            f"Score {top_pv['Score Pressione']}/100 · {top_pv['Competitor <= 10 km']} comp. <= 10 km",
+            delta_color="inverse",
+        )
+        ex2.metric(
+            "Distanza media PV - Magazzino MC",
+            f"{dist_media_mag:.1f} km" if pd.notna(dist_media_mag) else "N/D",
+            "Copertura logistica rete attiva",
+        )
+    else:
+        ex1.metric("PV MC più esposto", "Nessun PV nel filtro")
+        ex2.metric("Distanza media PV - Magazzino MC", "N/D")
+
+    prov_ws = df_ws["Provincia"].nunique() if not df_ws.empty else 0
+    ex3.metric(
+        f"Spazi Bianchi (>= {soglia_ws} km da PV MC)",
+        f"{len(df_ws)} competitor",
+        f"Distribuiti su {prov_ws} province",
+    )
+
+    tab_ws, tab_top_pv = st.tabs([
+        f"Opportunità Spazi Bianchi ({len(df_ws)})",
+        f"Classifica PV per Effetto Polo & Logistica ({len(df_p_all)})",
+    ])
+    with tab_ws:
+        if df_ws.empty:
+            st.info(f"Nessun competitor oltre {soglia_ws} km dai punti vendita Mondo Convenienza nell'area selezionata.")
+        else:
+            riep_ws = (
+                df_ws.groupby(["Regione", "Provincia", "Fattibilità Logistica"], as_index=False)
+                .agg(
+                    Competitor_Presenti=("Insegna Competitor", "count"),
+                    Principali_Insegne=("Insegna Competitor", lambda s: ", ".join(sorted(set(s))[:4])),
+                    Dist_Media_PV_MC_km=("Dist. PV MC Più Vicino (km)", "mean"),
+                    Dist_Min_Magazzino_km=("Dist. Magazzino MC (km)", "min"),
+                    Magazzino_Rif=("Magazzino MC di Riferimento", "first"),
+                )
+                .sort_values(["Competitor_Presenti", "Dist_Min_Magazzino_km"], ascending=[False, True])
+            )
+            riep_ws["Dist_Media_PV_MC_km"] = riep_ws["Dist_Media_PV_MC_km"].round(1)
+            st.markdown("**Sintesi aree scoperte da nostri PV (ordinate per densità competitor e vicinanza a un nostro Magazzino):**")
+            st.dataframe(riep_ws, use_container_width=True, hide_index=True)
+            with st.expander("Dettaglio puntuale competitor negli Spazi Bianchi"):
+                st.dataframe(df_ws, use_container_width=True, hide_index=True)
+            st.download_button(
+                "Scarica CSV Spazi Bianchi per la Sede",
+                data=df_ws.to_csv(index=False).encode("utf-8"),
+                file_name="spazi_bianchi_mc.csv",
+                mime="text/csv",
+            )
+
+    with tab_top_pv:
+        if df_p_all.empty:
+            st.info("Nessun Punto Vendita Mondo Convenienza nel filtro attivo.")
+        else:
+            cols_exec = [
+                "PV Mondo Convenienza", "Regione", "Provincia", "Score Pressione",
+                "Competitor <= 10 km", "Competitor <= 25 km", "Competitor Più Vicino",
+                "Dist. Minima (km)", "Magazzino MC Più Vicino", "Dist. Magazzino (km)",
+            ]
+            st.dataframe(df_p_all[cols_exec], use_container_width=True, hide_index=True)
+
 st.subheader(f"Dettaglio Competitor — {reg_attiva}")
 if df_comp_area.empty:
     st.info("Nessun competitor nel perimetro selezionato.")
@@ -178,10 +301,6 @@ else:
     with st.expander(f"Elenco sedi competitor ({len(df_comp_area)})", expanded=False):
         st.dataframe(df_comp_area[["insegna", "provincia", "citta", "indirizzo"]].sort_values(["insegna", "provincia", "citta"]), use_container_width=True, hide_index=True)
 
-df_pv = df_flt[df_flt["insegna"].str.lower().str.contains("mondo convenienza") & df_flt["tipo"].str.lower().str.contains("punto vendita")]
-df_p_all = calcola_pressione(df_pv, df[df["tipo"].str.lower().str.contains("competitor")] if confronto_naz else df_comp_area)
-df_p = df_p_all[df_p_all["Fascia Pressione"].isin(fasce_sel)].reset_index(drop=True) if not df_p_all.empty else df_p_all
-
 if not df_p_all.empty:
     critici = df_p_all[df_p_all["Fascia Pressione"] == "Alta Pressione"]
     st.subheader("Focus PV Critici in Alta Pressione")
@@ -189,7 +308,7 @@ if not df_p_all.empty:
         st.info("Nessun PV in Alta Pressione nel perimetro selezionato.")
     else:
         for _, cr in critici.iterrows():
-            st.error(f"**{cr['PV Mondo Convenienza']}** ({cr['Provincia']}) — Score **{cr['Score Pressione']} / 100** | 1°: **{cr['Competitor Più Vicino']}** a **{cr['Dist. Minima (km)']} km** ({cr['Città Competitor']})")
+            st.error(f"**{cr['PV Mondo Convenienza']}** ({cr['Provincia']}) — Score **{cr['Score Pressione']} / 100** | 1°: **{cr['Competitor Più Vicino']}** a **{cr['Dist. Minima (km)']} km** ({cr['Città Competitor']}) | Magazzino rif.: **{cr['Magazzino MC Più Vicino']}** ({cr['Dist. Magazzino (km)']} km)")
             with st.expander(f"Competitor entro 10, 25 e 50 km — {cr['Città PV']}"):
                 st.markdown(f"- **Entro 10 km ({cr['Competitor <= 10 km']}):** {cr['Dettaglio <= 10 km']}\n- **Entro 25 km ({cr['Competitor <= 25 km']}):** {cr['Dettaglio <= 25 km']}\n- **Entro 50 km ({cr['Competitor <= 50 km']}):** {cr['Dettaglio <= 50 km']}")
 
